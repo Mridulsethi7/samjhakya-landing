@@ -17,20 +17,21 @@ uniform float uR;          // radius of B's soft window, in B's own half-extents
 uniform vec2 uFit;         // cover-fit factor (visible fraction of the picture on each axis)
 uniform vec2 uRes;
 uniform float uDark;       // 0 light picture, 1 dark: tunes vignette and grain
+uniform vec2 uF;           // where in A the next picture lives (A's uv, y up)
+uniform float uZ;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-vec3 sampleAt(sampler2D t, vec2 base, float s){
-  vec2 uv = 0.5 + (base - 0.5) / s;
-  return texture2D(t, vec2(uv.x, 1.0 - uv.y)).rgb;
-}
 void main(){
   vec2 base = 0.5 + (v - 0.5) * uFit;                 // screen -> picture (object-fit: cover)
-  vec3 col = sampleAt(uA, base, uSA);
+  // zoom toward the focus while easing it to the centre, so the next picture lands centred
+  vec2 s = uF + (0.5 - uF) * (uSA - 1.0) / (uZ - 1.0);
+  vec2 ua = uF + (base - s) / uSA;
+  vec3 col = texture2D(uA, vec2(ua.x, 1.0 - ua.y)).rgb;
   if (uMix > 0.0) {
-    vec2 ub = 0.5 + (base - 0.5) / uSB;               // where this pixel lands inside B
+    vec2 ub = 0.5 + (base - s) / uSB;                 // where this pixel lands inside B
     vec2 q = (ub - 0.5) * 2.0;                         // -1..1 across B
     float d = length(q * vec2(1.0, 0.82));
     float m = 1.0 - smoothstep(uR * 0.62, uR, d);      // feathered window, edges soft at any size
-    float inside = step(abs(q.x), 1.0) * step(abs(q.y), 1.0);
+    float inside = (1.0 - smoothstep(0.8, 1.0, abs(q.x))) * (1.0 - smoothstep(0.8, 1.0, abs(q.y)));
     vec3 cb = texture2D(uB, vec2(ub.x, 1.0 - ub.y)).rgb;
     col = mix(col, cb, clamp(uMix * m * inside, 0.0, 1.0));
   }
@@ -61,7 +62,7 @@ export const arrival = (i: number, p: number) => (i === 0 ? 1 : smooth(i - 0.92,
 export const windowRadius = (i: number, p: number) => 0.5 + 2.6 * smooth(i - 0.95, i - 0.05, p);
 export const ZOOM_FACTOR = Z;
 
-export async function createZoomGl(canvas: HTMLCanvasElement, sources: string[], imageAspect: number): Promise<ZoomGl | null> {
+export async function createZoomGl(canvas: HTMLCanvasElement, sources: string[], imageAspect: number, focus: [number, number][] = []): Promise<ZoomGl | null> {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const compile = (type: number, src: string) => {
@@ -88,9 +89,10 @@ export async function createZoomGl(canvas: HTMLCanvasElement, sources: string[],
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
   const u = (n: string) => gl.getUniformLocation(prog, n);
-  const U = { A: u('uA'), B: u('uB'), SA: u('uSA'), SB: u('uSB'), Mix: u('uMix'), R: u('uR'), Fit: u('uFit'), Res: u('uRes'), Dark: u('uDark') };
+  const U = { A: u('uA'), B: u('uB'), SA: u('uSA'), SB: u('uSB'), Mix: u('uMix'), R: u('uR'), Fit: u('uFit'), Res: u('uRes'), Dark: u('uDark'), F: u('uF'), Zu: u('uZ') };
   gl.uniform1i(U.A, 0);
   gl.uniform1i(U.B, 1);
+  gl.uniform1f(U.Zu, Z);
 
   // load every layer before the first draw, so the dive never shows a blank frame
   const images = await Promise.all(
@@ -148,6 +150,8 @@ export async function createZoomGl(canvas: HTMLCanvasElement, sources: string[],
       gl.uniform1f(U.Mix, next === k ? 0 : arrival(next, p));
       gl.uniform1f(U.R, windowRadius(next, p));
       gl.uniform1f(U.Dark, dark);
+      const f = next === k ? [0.5, 0.5] : focus[k] ?? [0.5, 0.5]; // picture coords, y down
+      gl.uniform2f(U.F, f[0], 1 - f[1]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     destroy() {

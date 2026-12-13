@@ -14,6 +14,9 @@ interface Level {
   alt: string;
   /** field of view as a power of ten, in metres */
   exp: number;
+  /** where the next scale sits inside this picture (0..1, y down) */
+  focus?: [number, number];
+  kicker: string;
   place: string;
   short: string;
   line: string;
@@ -21,11 +24,11 @@ interface Level {
 }
 
 export const LEVELS: Level[] = [
-  { src: '/zoom/01-ward.webp', alt: 'A sunlit cardiac ward on discharge day; a family waits beside an empty bed', exp: 0.89, place: 'Ward 4B · discharge day', short: 'Ward', line: 'Discharge day. Soon, the care moves home with you.' },
-  { src: '/zoom/02-bedside.webp', alt: 'The bedside cabinet with the discharge sheet, a pill strip, a phone and a glass of water', exp: 0.19, place: 'The bedside', short: 'Bedside', line: 'Everything you take home is on this table.' },
-  { src: '/zoom/03-strip.webp', alt: 'A blister strip on the discharge sheet, next to a phone showing a SamjhaKya dose reminder', exp: -0.51, place: 'Your discharge sheet', short: 'Medicines', line: 'Four medicines, four timings. One must never be skipped.' },
-  { src: '/zoom/04-pill.webp', alt: 'A round coral tablet with a score line, sealed in its blister', exp: -1.21, place: 'Clopidogrel 75 mg', short: 'This pill', line: 'This one keeps the new stent in the heart open.' },
-  { src: '/zoom/05-dissolve.webp', alt: 'The coral tablet dissolving into the bloodstream among red blood cells', exp: -1.66, place: 'In the bloodstream', short: 'Inside', line: 'Every dose stops blood from clotting inside the stent.', dark: true },
+  { src: '/zoom/01-ward.webp', alt: 'A sunlit hospital ward on discharge day; a family sits with a patient beside his bed', exp: 0.89, focus: [0.38, 0.415], place: 'The ward · discharge day', short: 'Ward', kicker: 'Discharge day', line: 'The plan is explained once, in a hurry. Recovery happens at home, for weeks.' },
+  { src: '/zoom/02-bedside.webp', alt: 'The cabinet beside the bed: the discharge sheet, a strip of tablets, a phone and a glass of water', exp: 0.19, focus: [0.49, 0.5], place: 'The bedside', short: 'Bedside', kicker: 'What goes home', line: 'A sheet, a strip of tablets and a phone. The rest is left to memory.' },
+  { src: '/zoom/03-strip.webp', alt: 'A blister strip on the discharge sheet, next to a phone showing a SamjhaKya dose reminder', exp: -0.51, focus: [0.5, 0.61], place: 'The discharge sheet', short: 'Plan', kicker: 'The discharge plan', line: 'Medicines, timings, warning signs, the next visit. Often in English shorthand.' },
+  { src: '/zoom/04-pill.webp', alt: 'A round coral tablet with a score line, sealed in its blister', exp: -1.21, focus: [0.5, 0.52], place: 'One tablet', short: 'One dose', kicker: 'One instruction', line: 'Each line on that sheet is a decision someone has to get right at home.' },
+  { src: '/zoom/05-stent.webp', alt: 'Inside a blood vessel: red blood cells flowing and the dissolved tablet glowing at the centre', exp: -2.3, place: 'Inside the body', short: 'Inside', kicker: 'Why it matters', line: 'Every dose has a job inside the body. Families deserve to know which one, and why.', dark: true },
 ];
 
 const IMAGE_ASPECT = 1.6;
@@ -65,7 +68,7 @@ export default function ZoomHero() {
   useEffect(() => {
     if (reduced || !canvas.current) return;
     let cancelled = false;
-    createZoomGl(canvas.current, LEVELS.map((l) => l.src), IMAGE_ASPECT).then((gl) => {
+    createZoomGl(canvas.current, LEVELS.map((l) => l.src), IMAGE_ASPECT, LEVELS.map((l) => l.focus ?? [0.5, 0.5])).then((gl) => {
       if (cancelled) return gl?.destroy();
       glRef.current = gl;
       setGlReady(!!gl);
@@ -217,7 +220,7 @@ export default function ZoomHero() {
       style={{ height: `${(N + HOLD) * 110}vh` }}
       data-day="0"
       data-dark="false"
-      aria-label="SamjhaKya: from the ward door to inside the stent"
+      aria-label="SamjhaKya: from the hospital ward to what happens at home"
     >
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-[#a8957f]">
         {/* the picture */}
@@ -230,7 +233,7 @@ export default function ZoomHero() {
                 src={l.src}
                 alt=""
                 className="zl absolute inset-0 h-full w-full object-cover"
-                style={{ zIndex: i, visibility: i === 0 ? 'visible' : 'hidden', transformOrigin: '50% 50%' }}
+                style={{ zIndex: i, visibility: i === 0 ? 'visible' : 'hidden', transformOrigin: `${(LEVELS[Math.max(0, i - 1)].focus?.[0] ?? 0.5) * 100}% ${(LEVELS[Math.max(0, i - 1)].focus?.[1] ?? 0.5) * 100}%` }}
               />
             ))}
           {glReady === null && <img src={LEVELS[0].src} alt="" className="absolute inset-0 h-full w-full object-cover" />}
@@ -238,34 +241,21 @@ export default function ZoomHero() {
           <div className="z-scrim-dark absolute inset-0 opacity-0 transition-opacity duration-500" />
         </div>
         <p className="sr-only">
-          A dive through five scales:{' '}
-          {LEVELS.map((l) => `${formatScale(l.exp)}, ${l.place}: ${l.alt}. ${l.line}`).join(' ')} So before you leave, we ask one thing: Samjha kya?
+          From the ward to inside the body, in five steps:{' '}
+          {LEVELS.map((l) => `${l.place}: ${l.alt}. ${l.line}`).join(' ')} So before anyone goes home, we ask one simple question: Samjha kya? Did you understand?
         </p>
 
         <div className="z-ui relative z-10 h-full max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-12 pt-20 sm:pt-24 pb-6 sm:pb-8 flex flex-col">
-          {/* readout: the measurement that drives the dive */}
-          <div aria-hidden>
-            <p className="z-enter font-mono text-[12px] sm:text-[13px] tracking-[0.02em] z-soft">
-              Field of view · <span className="z-place">{LEVELS[0].place}</span>
-            </p>
-            <div className="z-readout-box mt-1 origin-top-left will-change-transform" style={{ transform: 'scale(0.38)' }}>
-              <p className="z-enter z-readout font-mono font-medium text-[22vw] sm:text-[15vw] lg:text-[160px] leading-[0.86] tracking-[-0.05em] tabular-nums">
-                {formatScale(LEVELS[0].exp)}
-              </p>
-            </div>
-          </div>
-
           <div className="relative flex-1" />
 
           {/* the stage for words: the offer first, then one line per scale, then the question */}
           <div className="relative min-h-[300px] sm:min-h-[280px] lg:max-w-[760px]">
             <div className="z-offer absolute inset-x-0 bottom-0">
-              <h1 className="z-enter font-display text-[40px] sm:text-[56px] lg:text-[68px] leading-[1.0] tracking-[-0.04em] text-balance">
-                Taking someone home after heart treatment? Be sure about every medicine.
+              <h1 className="z-enter font-display font-medium text-[42px] sm:text-[60px] lg:text-[76px] leading-[0.98] tracking-[-0.045em] text-balance">
+                Leaving hospital shouldn’t mean leaving confused.
               </h1>
               <p className="z-enter mt-5 max-w-[560px] text-[17px] sm:text-lg leading-relaxed z-soft">
-                Before you leave the ward, SamjhaKya asks you about each medicine, out loud, in Hindi, Kannada or English. If anything is unclear,
-                it explains again, and your nurse knows before you go home.
+                SamjhaKya explains the doctor’s signed discharge plan out loud, in Hindi, Kannada or English, checks that your family has understood it, and stays with you at home until every question has an answer.
               </p>
               <div className="z-enter mt-7 flex flex-col sm:flex-row gap-3">
                 <Link to="/session/ramesh" className="btn-primary !min-h-[48px] !px-6 !text-[15px]">
@@ -276,28 +266,43 @@ export default function ZoomHero() {
                 </Link>
               </div>
             </div>
-            {LEVELS.map((l) => (
-              <p
-                key={l.src}
-                aria-hidden
-                className="zline absolute inset-x-0 bottom-0 font-display text-[36px] sm:text-[52px] lg:text-[64px] leading-[1.02] tracking-[-0.04em] text-balance opacity-0"
-              >
-                {l.line}
-              </p>
+            {LEVELS.map((l, i) => (
+              <div key={l.src} aria-hidden className="zline z-card absolute left-0 bottom-0 max-w-[600px] opacity-0">
+                <p className="text-[13px] font-medium flex items-center gap-2.5">
+                  <span className="z-card-step tabular-nums">{i + 1} of {N}</span>
+                  <span className="z-soft">{l.kicker}</span>
+                </p>
+                <p className="mt-3 font-display text-[28px] sm:text-[36px] lg:text-[42px] leading-[1.1] tracking-[-0.03em] text-balance">{l.line}</p>
+              </div>
             ))}
             <p className="z-close absolute inset-x-0 bottom-0 opacity-0" aria-hidden>
-              <span className="block text-lg z-soft mb-3">So before you leave, we ask one thing:</span>
+              <span className="block text-lg z-soft mb-3">So before anyone goes home, we ask one simple question:</span>
               <span className="block font-display text-[64px] sm:text-[96px] lg:text-[124px] leading-[0.9] tracking-[-0.05em]">
                 Samjha <span className="text-signal">kya?</span>
               </span>
+              <span className="block mt-4 text-lg z-soft">Did you understand?</span>
             </p>
           </div>
 
-          {/* progress + skip */}
-          <div className="mt-6 sm:mt-8 flex items-center gap-4">
-            <div className="relative h-px flex-1 overflow-hidden" aria-hidden>
+          {/* where you are in the story: five named stages, each a jump target */}
+          <div className="mt-6 sm:mt-8 flex items-end gap-4">
+            <div className="flex-1 min-w-0">
+              <nav aria-label="Stages in the story" className="hidden md:block mb-3">
+                <ol className="z-steps">
+                  {LEVELS.map((l, i) => (
+                    <li key={l.src}>
+                      <button type="button" onClick={() => scrollToY(levelY(i))} aria-current={active === i ? 'step' : undefined} className="z-step">
+                        <span className="z-step-dot" aria-hidden />
+                        {l.short}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            <div className="relative h-px overflow-hidden" aria-hidden>
               <div className="absolute inset-0 z-track" />
               <div className="z-bar absolute inset-0 bg-signal origin-left" style={{ transform: 'scaleX(0)' }} />
+            </div>
             </div>
             <button type="button" onClick={skip} className="z-skip">
               Skip the story <ArrowDown size={14} aria-hidden />
@@ -305,20 +310,6 @@ export default function ZoomHero() {
           </div>
         </div>
 
-        {/* scale rail: where you are in the dive, and a way to jump */}
-        <nav aria-label="Scales in the story" className="z-rail hidden md:flex">
-          <ol>
-            {LEVELS.map((l, i) => (
-              <li key={l.src}>
-                <button type="button" onClick={() => scrollToY(levelY(i))} aria-current={active === i ? 'step' : undefined} className="z-rail-item">
-                  <span className="z-rail-mark" aria-hidden />
-                  <span className="font-mono tabular-nums">{formatScale(l.exp)}</span>
-                  <span className="z-rail-name">{l.short}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
       </div>
     </section>
   );
@@ -330,11 +321,10 @@ function ReducedHero() {
     <section id="top" className="relative pt-24 sm:pt-28 pb-16" data-day="0" aria-label="SamjhaKya">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-12">
         <h1 className="font-display text-[40px] sm:text-[64px] leading-[1.0] tracking-[-0.04em] max-w-[900px]">
-          Taking someone home after heart treatment? Be sure about every medicine.
+          Leaving hospital shouldn’t mean leaving confused.
         </h1>
         <p className="mt-5 max-w-[600px] text-lg leading-relaxed text-ink-700">
-          Before you leave the ward, SamjhaKya asks you about each medicine, out loud, in Hindi, Kannada or English. If anything is unclear, it explains
-          again, and your nurse knows before you go home.
+          SamjhaKya explains the doctor’s signed discharge plan out loud, in Hindi, Kannada or English, checks that your family has understood it, and stays with you at home until every question has an answer.
         </p>
         <div className="mt-7 flex flex-col sm:flex-row gap-3">
           <Link to="/session/ramesh" className="btn-primary !min-h-[48px] !px-6">
@@ -350,7 +340,7 @@ function ReducedHero() {
               <img src={l.src} alt={l.alt} className="w-full aspect-[16/10] object-cover rounded-2xl" />
               <div>
                 <p className="font-mono text-sm text-ink-500">
-                  {formatScale(l.exp)} · {l.place}
+                  {l.kicker}
                 </p>
                 <p className="mt-3 font-display text-[32px] sm:text-[44px] leading-[1.06] tracking-[-0.035em]">{l.line}</p>
               </div>
@@ -358,7 +348,7 @@ function ReducedHero() {
           ))}
         </ol>
         <p className="mt-12 font-display text-[44px] sm:text-[72px] leading-none tracking-[-0.045em]">
-          So before you leave, we ask one thing: <span className="text-signal-ink">Samjha kya?</span>
+          So before anyone goes home, we ask: <span className="text-signal-ink">Samjha kya?</span>
         </p>
       </div>
     </section>

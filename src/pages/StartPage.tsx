@@ -14,16 +14,17 @@ import { gsap, getLenis, pad2, prefersReducedMotion, ScrollTrigger, useSmoothScr
 
 // ---------- content ----------
 const NAV = [
+  { id: 'why', label: 'The problem' },
   { id: 'how', label: 'How it works' },
-  { id: 'why', label: 'Why it matters' },
-  { id: 'journey', label: 'Day 0 to 30' },
+  { id: 'journey', label: 'After discharge' },
+  { id: 'hospital', label: 'For hospitals' },
   { id: 'try', label: 'Try it' },
 ];
 
 const FACTS = [
   { n: '31%', text: 'of discharge notes covered all four basics: diagnosis, medicines, lifestyle advice and follow-up.', src: 'Study at three Indian public hospitals' },
-  { n: '3 in 10', text: 'patients had stopped their blood thinners and statins six months after a heart attack.', src: '2025 Indian registry' },
-  { n: '1 in 3', text: 'heart-failure patients was readmitted within a year.', src: 'Trivandrum Heart Failure Registry' },
+  { n: 'At home', text: 'doses get missed, brands get mixed up, medicines are stopped too early and warning signs are overlooked.', src: 'Common gaps after discharge' },
+  { n: 'Too late', text: 'is when the hospital usually hears about it: when the patient comes back.', src: 'The gap SamjhaKya closes' },
 ];
 
 interface Stop {
@@ -36,20 +37,20 @@ interface Stop {
   dark?: boolean;
 }
 const JOURNEY: Stop[] = [
-  { day: 0, tick: 'Plan', title: 'Your nurse adds your discharge plan.', body: 'Medicines, doses, timings and warning signs, with the most important ones marked.' },
-  { day: 0, tick: 'Ask', title: 'At the bedside, it asks in your language.', body: 'On a ward tablet. Answer out loud, in Hindi, Kannada, English or a mix.', quote: '“Ghar jaake yeh khoon patla karne wali goli kab tak loge?”' },
-  { day: 0, tick: 'Check', title: 'It checks each answer against your plan.', body: 'If an answer is unclear, it counts as not understood yet.', quote: '“Jab tak chest pain hai, tab tak.”', verdict: 'Wrong, critical' },
+  { day: 0, tick: 'Plan', title: 'The doctor speaks the plan. A nurse checks it, the doctor signs.', body: 'Medicines, timings, warning signs and the next visit. Families only ever hear a signed plan.' },
+  { day: 0, tick: 'Explain', title: 'At the bedside, it explains in your language.', body: 'Hindi, Kannada, English or a mix. Then it asks you to say each part back.', quote: '“Ghar jaake yeh goli kab tak leni hai?”' },
+  { day: 0, tick: 'Check', title: 'Each answer is checked against the plan.', body: 'An unclear answer counts as not understood yet.', quote: '“Jab tak dard hai, tab tak.”', verdict: 'Not understood, important' },
   { day: 0, tick: 'Re-explain', title: 'It explains again, simply. Then asks again.', body: '', quote: '“Yeh goli roz leni hai, dard na ho tab bhi. Doctor bolein tabhi band karna.”', dark: true },
-  { day: 0, tick: 'Nurse', title: 'Your nurse hears about anything still unclear.', body: 'Before you leave, with exactly what you said.' },
-  { day: 3, tick: 'Call', title: 'Day 3: a call to your normal phone.', body: 'No app, no reading, no typing. Warning signs go straight to the nurse.', quote: '“Aaj kaunsi goliyan di? Pair mein soojan ya saans phoolna?”' },
-  { day: 5, tick: 'Question', title: 'A new question comes up at home.', body: 'Ask by voice. Your care team answers, and you say it back to be sure.', quote: `“${SAID.problem}”`, dark: true },
-  { day: 7, tick: 'Call', title: 'Day 7: a second call.', body: 'Same check, same language. Anything new goes to your nurse.' },
-  { day: 30, tick: 'Line', title: 'Your family line stays open for 30 days.', body: 'Answers come only from advice your care team has approved.' },
+  { day: 0, tick: 'Nurse', title: 'Anything still unclear goes to the nurse.', body: 'Before you leave, with exactly what was said.' },
+  { day: 3, tick: 'Call', title: 'Day 3: a call to your own phone.', body: 'Which doses were given? Any warning signs? Danger signs are checked first and go straight to the nurse.', quote: '“Aaj kaunsi goliyan di? Koi nayi takleef?”' },
+  { day: 5, tick: 'Problem', title: 'A new problem comes up at home.', body: 'Press one button and say it. A named person at the hospital owns it until you have understood the answer.', quote: `“${SAID.problem}”`, dark: true },
+  { day: 7, tick: 'Call', title: 'Day 7: a second call.', body: 'Same check, same language. Anything new goes to the nurse.' },
+  { day: 30, tick: 'Line', title: 'The family line stays open for 30 days.', body: 'Answers come only from advice the care team has approved.' },
 ];
 
 const WAYS = [
   { to: '/home/ramesh', title: 'I’m family', body: 'Ask by voice. No typing.' },
-  { to: '/session/ramesh', title: 'Do the bedside check', body: 'Five minutes, out loud, before you leave.' },
+  { to: '/session/ramesh', title: 'Try the bedside check', body: 'A few minutes, out loud, before you leave.' },
   { to: '/story', title: 'See one family’s story', body: 'Day 5 at home: a dentist visit.' },
 ];
 
@@ -85,6 +86,9 @@ export default function StartPage() {
         document.querySelectorAll<HTMLElement>('.tick').forEach((t, k) => t.classList.toggle('is-on', k <= i));
         stops.forEach((s, k) => s.classList.toggle('is-active', k === i));
       };
+      gsap.utils.toArray<HTMLElement>('.section .h2, .section .lede, .reveal, .facts .fact, .way-row, .tool-row').forEach((el) => {
+        gsap.fromTo(el, { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none reverse' } });
+      });
       const mm = gsap.matchMedia();
       mm.add('(min-width: 1024px)', () => {
         const track = document.querySelector<HTMLElement>('.journey-track');
@@ -117,15 +121,16 @@ export default function StartPage() {
 
   return (
     <div ref={root} className="landing bg-paper text-ink">
-      <a href="#how" className="skip-link">
+      <a href="#why" className="skip-link">
         Skip to content
       </a>
       <LandingNav />
       <ZoomHero />
-      <HowItWorks />
       <WhyItMatters />
+      <HowItWorks />
       <Journey />
       <Conversation />
+      <ForHospitals />
       <TryIt />
       <SystemIndex />
       <LandingFooter />
@@ -180,7 +185,9 @@ function LandingNav() {
       <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-12 h-16 sm:h-[72px] flex items-center justify-between gap-6">
         <a href="#top" onClick={(e) => go(e, 'top')} className="landing-mark" aria-label="SamjhaKya, back to the top">
           <MarkDot />
-          <span className="font-display text-[19px] tracking-[-0.03em]">SamjhaKya</span>
+          <span className="wordmark">
+            Samjha<span className="wordmark-kya">Kya</span>
+          </span>
         </a>
         <nav aria-label="On this page" className="hidden lg:flex items-center gap-1">
           {NAV.map((n) => (
@@ -190,10 +197,10 @@ function LandingNav() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Link to="/nurse" className="hidden sm:inline-flex nav-item">
+          <Link to="/nurse" className="nav-item max-sm:!hidden">
             Nurse desk
           </Link>
-          <Link to="/home/ramesh" className="btn-primary !min-h-[42px]">
+          <Link to="/home/ramesh" className="btn-primary !min-h-[42px] max-sm:!hidden">
             Try the family app
           </Link>
           <button type="button" className="lg:hidden nav-icon" aria-expanded={open} aria-controls="landing-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
@@ -221,12 +228,13 @@ function LandingNav() {
 }
 
 function MarkDot() {
+  // a speech bubble with a tick: "said it, understood it"
   return (
-    <span className="relative h-[26px] w-[26px] rounded-full bg-ink grid place-items-center" aria-hidden>
-      <svg viewBox="0 0 24 24" className="h-[13px] w-[13px]" fill="#F2F0EB">
-        <path d="M9 2.5h6v6.5h6.5v6H15v6.5H9V15H2.5V9H9z" />
+    <span className="brand-glyph relative grid h-[30px] w-[30px] place-items-center rounded-[9px] bg-ink" aria-hidden>
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="#F2F0EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7l-4 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z" />
+        <path d="M8.5 11l2.3 2.3 4.7-4.6" stroke="#E8572E" />
       </svg>
-      <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-signal ring-2 ring-paper" />
     </span>
   );
 }
@@ -234,17 +242,17 @@ function MarkDot() {
 // ---------- how it works: the product itself, as live UI ----------
 function HowItWorks() {
   const points = [
-    { icon: Mic, title: 'In their own words', body: 'Hindi, Kannada, English or a mix. No typing, no tick-boxes: free speech shows what they truly believe.' },
-    { icon: ShieldAlert, title: 'Strict where it matters', body: 'Every answer is checked against the doctor’s plan. Unclear counts as wrong; critical medicines are flagged.' },
-    { icon: BellRing, title: 'The nurse hears about it', body: 'If a critical answer is still wrong after re-explaining, the nurse is alerted before the family leaves.' },
+    { icon: Mic, title: 'Spoken, not read', body: 'Hindi, Kannada, English or a mix. No English sheet to decode, nothing to type.' },
+    { icon: ShieldAlert, title: 'Checked against the signed plan', body: 'Answers are compared with what the doctor ordered. The instructions that matter most are checked most strictly.' },
+    { icon: BellRing, title: 'A nurse steps in', body: 'If something important is still unclear after a second explanation, the nurse is told before the family leaves.' },
   ];
   return (
     <section id="how" className="section" aria-labelledby="how-h">
-      <div className="wrap grid gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20 lg:items-center">
+      <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20 lg:items-center">
         <div>
-          <h2 id="how-h" className="h2">You say it back. SamjhaKya makes sure you’ve got it.</h2>
+          <h2 id="how-h" className="h2">The family says it back. SamjhaKya makes sure it’s right.</h2>
           <p className="lede mt-6">
-            At the bedside, a tablet asks about each medicine and warning sign in your language. Answer the way you’d tell a neighbour. If something is off, it explains again until it’s right.
+            A doctor speaks the orders, a nurse checks them and the doctor signs. SamjhaKya then explains that signed plan to the family in their language and asks them to put each part in their own words.
           </p>
           <ul className="mt-10 grid gap-7">
             {points.map(({ icon: Icon, title, body }) => (
@@ -270,59 +278,66 @@ function HowItWorks() {
 }
 
 function TabletDemo() {
+  const steps: { n: number; label: string; tag?: { kind: 'bad' | 'ok'; text: string }; text?: string; family?: boolean; state?: 'bad' | 'ok' }[] = [
+    { n: 1, label: 'Asks about the signed plan', text: '“Ghar jaake yeh goli kab tak leni hai?”' },
+    { n: 2, label: 'Savitri answers, out loud', text: '“Jab tak dard hai, tab tak.”', family: true },
+    { n: 3, label: 'Checked against the plan', tag: { kind: 'bad', text: 'Doesn’t match · important' }, state: 'bad' },
+    { n: 4, label: 'Explains again, simply', text: '“Yeh goli roz leni hai, dard na ho tab bhi. Doctor bolein tabhi band karna.”' },
+    { n: 5, label: 'Answers again', text: '“Roz deni hai. Doctor bolenge tabhi band karenge.”', family: true, tag: { kind: 'ok', text: 'Matches the plan' }, state: 'ok' },
+  ];
   return (
-    <figure className="relative" aria-label="The bedside check on a ward tablet: a wrong answer is caught, re-explained and then understood">
+    <figure className="relative" aria-label="Sample bedside check: a misunderstood answer is caught, explained again and then understood">
       <div className="tablet">
-        <div className="flex items-center justify-between gap-3 border-b border-paper-300 px-5 sm:px-6 py-4">
-          <div>
-            <p className="font-medium">Ramesh Kumar · discharge check</p>
-            <p className="text-sm text-ink-500">Savitri, his wife, gives the medicines</p>
+        <div className="flex items-center justify-between gap-3 border-b border-paper-300 px-5 sm:px-7 py-5">
+          <div className="min-w-0">
+            <p className="font-medium tracking-[-0.01em]">Discharge check · Ramesh K.</p>
+            <p className="text-sm text-ink-500 truncate">Savitri, his wife, gives the medicines at home</p>
           </div>
-          <span className="rounded-full border border-paper-300 px-3 py-1 text-sm">Hindi</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="demo-tag bg-paper-200 text-ink-500">Sample</span>
+            <span className="rounded-full border border-paper-300 px-3 py-1 text-sm" lang="hi">हिन्दी</span>
+          </div>
         </div>
-        <ol className="grid gap-4 px-5 sm:px-6 py-6 text-[15px] sm:text-base">
-          <li className="max-w-[88%]">
-            <p className="who">SamjhaKya asks</p>
-            <p lang="hi" className="bubble-app">“Ghar jaake yeh khoon patla karne wali goli kab tak loge?”</p>
-          </li>
-          <li className="ml-auto max-w-[88%] text-right">
-            <p className="who inline-flex items-center gap-1.5">
-              <Mic size={13} aria-hidden /> Savitri, out loud
-            </p>
-            <p lang="hi" className="bubble-family">“Jab tak chest pain hai, tab tak.”</p>
-            <span className="chip chip-danger mt-2">
-              <ShieldAlert size={13} aria-hidden /> Wrong, critical
-            </span>
-          </li>
-          <li className="max-w-[88%]">
-            <p className="who">SamjhaKya re-explains, then asks again</p>
-            <p lang="hi" className="bubble-app">“Yeh goli roz leni hai, dard na ho tab bhi. Doctor bolein tabhi band karna.”</p>
-          </li>
-          <li className="ml-auto max-w-[88%] text-right">
-            <p className="who inline-flex items-center gap-1.5">
-              <Mic size={13} aria-hidden /> Savitri
-            </p>
-            <p lang="hi" className="bubble-family">“Roz deni hai. Doctor bolenge tabhi band karenge.”</p>
-            <span className="chip chip-ok mt-2">
-              <Check size={13} aria-hidden /> Understood
-            </span>
-          </li>
+        <ol className="grid gap-5 px-5 sm:px-7 py-6">
+          {steps.map((st) => (
+            <li key={st.n} className="demo-step">
+              <span className={`demo-num ${st.state === 'bad' ? 'is-bad' : st.state === 'ok' ? 'is-ok' : ''}`} aria-hidden>
+                {st.state === 'ok' ? <Check size={14} /> : st.n}
+              </span>
+              <div className="min-w-0">
+                <p className="demo-label">
+                  {st.family && <Mic size={12} aria-hidden />}
+                  {st.label}
+                  {st.tag && !st.text && <span className={`demo-tag ${st.tag.kind}`}>{st.tag.text}</span>}
+                </p>
+                {st.text && (
+                  <p lang="hi" className={`${st.family ? 'bubble-family' : 'bubble-app'} text-[15px]`}>
+                    {st.text}
+                  </p>
+                )}
+                {st.tag && st.text && (
+                  <p className="mt-2">
+                    <span className={`demo-tag ${st.tag.kind}`}>
+                      <Check size={12} aria-hidden /> {st.tag.text}
+                    </span>
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
         </ol>
-        <div className="flex flex-wrap gap-2 border-t border-paper-300 px-5 sm:px-6 py-4 text-sm">
-          <span className="chip chip-ok">
-            <Check size={13} aria-hidden /> Clopidogrel
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-paper-300 bg-paper-200/50 px-5 sm:px-7 py-4 text-sm">
+          <div className="flex flex-wrap gap-2">
+            <span className="chip chip-ok">
+              <Check size={13} aria-hidden /> Medicine timing
+            </span>
+            <span className="chip">Warning signs</span>
+            <span className="chip">Next visit</span>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-ink-500">
+            <BellRing size={14} aria-hidden className="text-signal" /> Nurse told only if still unclear
           </span>
-          <span className="chip">Aspirin</span>
-          <span className="chip">Warning signs</span>
-          <span className="chip">Follow-up</span>
         </div>
-      </div>
-      <div className="toast" role="presentation">
-        <BellRing size={16} aria-hidden className="shrink-0 text-signal" />
-        <span>
-          <span className="block font-medium">Logged to the ward desk</span>
-          <span className="block text-paper/70">Wrong once, understood after re-explaining. Her exact words are saved.</span>
-        </span>
       </div>
     </figure>
   );
@@ -334,20 +349,20 @@ function WhyItMatters() {
     <section id="why" className="section bg-ink text-paper" aria-labelledby="why-h">
       <div className="wrap grid gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20">
         <div>
-          <h2 id="why-h" className="h2">Discharge is rushed. The questions start at home.</h2>
+          <h2 id="why-h" className="h2">Discharge is rushed. Understanding is rarely checked.</h2>
           <p className="lede mt-6 !text-paper/75">
-            The plan is explained once, at a busy nursing station, with a sheet in English medical shorthand. Often the person who gives the medicines at
-            home was not even there.
+            Instructions are given once, often in English, while the family is busy with bills and paperwork. People nod even when they haven’t
+            understood, and the person who will give the medicines at home may not have been in the room.
           </p>
           <p className="mt-8 text-paper/90 leading-relaxed max-w-[520px]">
-            Saying the plan back in your own words works: this “teach-back” cut hospital readmissions in <strong className="font-medium text-paper">5 of 6 studies</strong>{' '}
-            in a 2021 systematic review. SamjhaKya makes the time for it.
+            Asking people to explain instructions back in their own words, called “teach-back”, reduced readmissions in{' '}
+            <strong className="font-medium text-paper">5 of 6 studies</strong> in a 2021 systematic review. SamjhaKya makes time for it at every discharge, and keeps asking at home.
           </p>
         </div>
         <dl className="facts">
           {FACTS.map((f) => (
             <div key={f.src} className="fact">
-              <dt className="font-mono text-[44px] sm:text-[56px] leading-none tracking-[-0.04em] tabular-nums text-signal-300">{f.n}</dt>
+              <dt className="font-display font-medium text-[40px] sm:text-[52px] leading-none tracking-[-0.045em] tabular-nums text-signal-300">{f.n}</dt>
               <dd>
                 <p className="text-[17px] sm:text-lg leading-relaxed">{f.text}</p>
                 <p className="mt-2 text-sm text-paper/55">{f.src}</p>
@@ -368,7 +383,7 @@ function Journey() {
         <div className="wrap w-full pt-24 lg:pt-28 sticky top-0 lg:static z-10 bg-paper lg:bg-transparent pb-4 lg:pb-0">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <h2 id="journey-h" className="h2 max-w-[560px]">
-              From discharge to day 30.
+              Discharge is the start, not the end.
             </h2>
             <p className="font-mono text-[56px] sm:text-[88px] lg:text-[104px] leading-[0.86] tracking-[-0.05em] tabular-nums" aria-hidden>
               Day <span className="text-signal-ink" data-journey-day>00</span>
@@ -380,7 +395,7 @@ function Journey() {
           <ol className="mt-3 hidden lg:flex justify-between text-[13px] text-ink-400" aria-hidden>
             {JOURNEY.map((s, i) => (
               <li key={i} className="tick">
-                <span className="font-mono tabular-nums">D{pad2(s.day)}</span> {s.tick}
+                <span className="tabular-nums font-medium">Day {s.day}</span> {s.tick}
               </li>
             ))}
           </ol>
@@ -390,7 +405,7 @@ function Journey() {
             {JOURNEY.map((s, i) => (
               <li key={i} className={`stop ${s.dark ? 'stop-dark' : ''}`}>
                 <div>
-                  <p className={`font-mono text-[13px] tabular-nums ${s.dark ? 'text-signal-300' : 'text-ink-400'}`}>
+                  <p className={`text-[13px] font-medium tabular-nums ${s.dark ? 'text-signal-300' : 'text-ink-400'}`}>
                     Day {pad2(s.day)} · {i + 1} of {JOURNEY.length}
                   </p>
                   <h3 className="mt-3 font-display text-[26px] sm:text-[30px] leading-[1.08] tracking-[-0.03em]">{s.title}</h3>
@@ -424,10 +439,10 @@ function Conversation() {
       <div className="section !pb-0 lg:!pb-32 px-5 sm:px-10 lg:pl-12 lg:pr-16 lg:max-w-[720px] lg:ml-auto lg:w-full">
         <h2 id="voice-h" className="h2">Just talk. No forms, no reading.</h2>
         <p className="lede mt-6">
-          You don’t need to read the English sheet or type anything. Speak the way you normally would. At home, it simply calls your phone.
+          At home, a family member presses one button and says what is wrong. Danger signs are checked first. Every other question gets an owner at the hospital, and closes only when the family explains the answer back.
         </p>
         <Link to="/story" className="link-arrow mt-10">
-          Watch one family’s day 5 <ArrowRight size={16} aria-hidden />
+          Watch one family’s day 5 at home <ArrowRight size={16} aria-hidden />
         </Link>
       </div>
       <figure className="convo-panel" aria-label="Day 5 at home: Savitri asks about the dentist, the doctor answers, and she explains it back">
@@ -437,7 +452,7 @@ function Conversation() {
             <p lang="hi" className="bubble-dark">“{SAID.problem}”</p>
           </li>
           <li className="ml-auto max-w-[90%]">
-            <p className="who !text-paper/55 text-right">Her heart doctor</p>
+            <p className="who !text-paper/55 text-right">Her doctor</p>
             <p lang="hi" className="bubble-light">“{SAMPLE_DOCTOR_ANSWER}”</p>
           </li>
           <li className="max-w-[90%]">
@@ -455,16 +470,48 @@ function Conversation() {
   );
 }
 
+// ---------- the hospital's side ----------
+function ForHospitals() {
+  const roles = [
+    { who: 'Doctors', line: 'Speak the orders and hear them read back.', body: 'Preview the exact words the family will hear, sign with a PIN, and withdraw or update a plan at any time.' },
+    { who: 'Nurses', line: 'One list, sorted by urgency.', body: 'Every concern has an owner and a due time. Urgent ones move to the next person if nobody responds.' },
+    { who: 'Hospitals', line: 'A record of what was understood.', body: 'What was taught, what the family said back, and which problems are still open after discharge.' },
+  ];
+  return (
+    <section id="hospital" className="section" aria-labelledby="hospital-h">
+      <div className="wrap">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
+          <h2 id="hospital-h" className="h2 max-w-[640px] reveal">The hospital stays in the loop.</h2>
+          <p className="lede reveal">Problems from home reach the nurse desk with an urgency, an owner and a due time. Nothing closes until the family has understood the answer.</p>
+        </div>
+        <ul className="mt-14 grid gap-4 md:grid-cols-3">
+          {roles.map((r, i) => (
+            <li key={r.who} className="role-card reveal">
+              <p className="eyebrow"><span className="text-signal-ink tabular-nums">0{i + 1}</span> · {r.who}</p>
+              <p className="mt-8 font-display text-[26px] sm:text-[28px] leading-[1.08] tracking-[-0.03em]">{r.line}</p>
+              <p className="mt-4 text-ink-500 leading-relaxed">{r.body}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-10 max-w-[760px] text-ink-500 leading-relaxed reveal">
+          <span className="font-medium text-ink">Where AI helps, and where it doesn’t.</span> AI turns speech into text, reads medicine strips, raises urgency and drafts staff notes.
+          It never writes orders or medical advice, and never lowers urgency. When something is unclear, it stays silent and asks a person.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 // ---------- three ways in ----------
 function TryIt() {
   return (
     <section id="try" className="section" aria-labelledby="try-h">
       <div className="wrap">
         <h2 id="try-h" className="h2 max-w-[760px]">
-          Ask anything, in your own words, for 30 days.
+          See it from the family’s side.
         </h2>
         <p className="lede mt-6">
-          For families caring for someone after heart treatment, in Hindi, Kannada and English. Your care team answers, and SamjhaKya checks you understood.
+          Built for any family taking someone home from hospital. The demo follows a sample heart patient; each new condition needs its own clinically reviewed medicines, instructions and danger signs.
         </p>
         <nav aria-label="Choose how you came" className="mt-14 border-t border-paper-300">
           {WAYS.map((w) => (
@@ -508,7 +555,7 @@ function SystemIndex() {
             const inner = (
               <>
                 <span className="flex-1 font-display text-[24px] sm:text-[34px] tracking-[-0.03em] leading-none tool-label">{t.label}</span>
-                <span className="hidden sm:block font-mono text-[13px] text-ink-400">{t.path}</span>
+                
                 {t.external ? <ArrowUpRight size={20} aria-hidden className="tool-arrow" /> : <ArrowRight size={20} aria-hidden className="tool-arrow" />}
               </>
             );
@@ -528,7 +575,7 @@ function SystemIndex() {
             );
           })}
           <div ref={preview} aria-hidden className={`tool-preview ${active ? 'is-on' : ''}`}>
-            <span className="font-mono text-[12px] text-signal-300">{active?.path}</span>
+            <span className="text-[12px] font-medium text-signal-300">{active?.label}</span>
             <span className="font-display text-[22px] leading-tight tracking-[-0.02em]">{active?.note}</span>
           </div>
         </ul>
@@ -548,7 +595,7 @@ function LandingFooter() {
       <div className="wrap pt-20 sm:pt-28 pb-8">
         <div className="grid gap-14 lg:grid-cols-[1.3fr_1fr]">
           <div>
-            <h2 className="h2 max-w-[640px]">Ask your nurse for the SamjhaKya check before you go home.</h2>
+            <h2 className="h2 max-w-[640px]">Discharge shouldn’t be the last conversation between a hospital and a family.</h2>
             <Link to="/nurse" className="btn mt-10 bg-paper text-ink hover:bg-signal hover:text-paper !min-h-[48px] !px-6">
               Nurses: open the desk <ArrowRight size={16} aria-hidden />
             </Link>
@@ -580,7 +627,7 @@ function LandingFooter() {
           Samjha kya?
         </p>
         <div className="mt-6 pt-6 border-t border-paper/15 flex flex-col sm:flex-row gap-3 justify-between text-sm text-paper/55">
-          <span>Sample data for demonstration, not medical advice.</span>
+          <span>Prototype. Sample patients and medicines, not clinician-approved and not medical advice. Phone calls are simulated.</span>
           <span>Samjha kya? Did you understand?</span>
         </div>
       </div>

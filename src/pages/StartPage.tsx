@@ -36,30 +36,28 @@ interface Stop {
   dark?: boolean;
 }
 const JOURNEY: Stop[] = [
-  { day: 0, tick: 'Plan', title: 'The hospital loads the discharge plan.', body: 'Medicines, doses, timings and warning signs, with the critical ones flagged.' },
-  { day: 0, tick: 'Ask', title: 'At the bedside, it asks in the family’s language.', body: 'On a ward tablet. The patient or caregiver answers out loud, in Hindi, Kannada, English or a mix.', quote: '“Ghar jaake yeh khoon patla karne wali goli kab tak loge?”' },
-  { day: 0, tick: 'Check', title: 'It checks each answer against the plan.', body: 'Understood, partly understood or wrong. Unclear answers count as wrong.', quote: '“Jab tak chest pain hai, tab tak.”', verdict: 'Wrong, critical' },
-  { day: 0, tick: 'Re-explain', title: 'It re-explains simply, by voice. Then asks again.', body: '', quote: '“Yeh goli roz leni hai, dard na ho tab bhi. Doctor bolein tabhi band karna.”', dark: true },
-  { day: 0, tick: 'Nurse', title: 'The nurse is alerted before the family leaves.', body: 'If a critical item is still wrong, with exactly what they said.' },
-  { day: 3, tick: 'Call', title: 'It calls the caregiver’s ordinary phone.', body: 'No app, no reading, no typing. Red flags go to the nurse.', quote: '“Aaj kaunsi goliyan di? Pair mein soojan ya saans phoolna?”' },
-  { day: 5, tick: 'Question', title: 'A new question comes up at home.', body: 'The family asks by voice. The hospital answers, and it closes only when they explain it back.', quote: `“${SAID.problem}”`, dark: true },
-  { day: 7, tick: 'Call', title: 'The second call home.', body: 'Same check, same language. Anything outside the doctor’s plan goes to the nurse.' },
-  { day: 30, tick: 'Line', title: 'The family line stays open for 30 days.', body: 'Answers come only from clinician-approved content; anything new goes to the nurse.' },
+  { day: 0, tick: 'Plan', title: 'Your nurse adds your discharge plan.', body: 'Medicines, doses, timings and warning signs, with the most important ones marked.' },
+  { day: 0, tick: 'Ask', title: 'At the bedside, it asks in your language.', body: 'On a ward tablet. Answer out loud, in Hindi, Kannada, English or a mix.', quote: '“Ghar jaake yeh khoon patla karne wali goli kab tak loge?”' },
+  { day: 0, tick: 'Check', title: 'It checks each answer against your plan.', body: 'If an answer is unclear, it counts as not understood yet.', quote: '“Jab tak chest pain hai, tab tak.”', verdict: 'Wrong, critical' },
+  { day: 0, tick: 'Re-explain', title: 'It explains again, simply. Then asks again.', body: '', quote: '“Yeh goli roz leni hai, dard na ho tab bhi. Doctor bolein tabhi band karna.”', dark: true },
+  { day: 0, tick: 'Nurse', title: 'Your nurse hears about anything still unclear.', body: 'Before you leave, with exactly what you said.' },
+  { day: 3, tick: 'Call', title: 'Day 3: a call to your normal phone.', body: 'No app, no reading, no typing. Warning signs go straight to the nurse.', quote: '“Aaj kaunsi goliyan di? Pair mein soojan ya saans phoolna?”' },
+  { day: 5, tick: 'Question', title: 'A new question comes up at home.', body: 'Ask by voice. Your care team answers, and you say it back to be sure.', quote: `“${SAID.problem}”`, dark: true },
+  { day: 7, tick: 'Call', title: 'Day 7: a second call.', body: 'Same check, same language. Anything new goes to your nurse.' },
+  { day: 30, tick: 'Line', title: 'Your family line stays open for 30 days.', body: 'Answers come only from advice your care team has approved.' },
 ];
 
 const WAYS = [
   { to: '/home/ramesh', title: 'I’m family', body: 'Ask by voice. No typing.' },
-  { to: '/nurse', title: 'I’m the hospital', body: 'The desk, with the ward PIN.' },
-  { to: '/story', title: 'See the story', body: 'Day 5, the dentist.' },
+  { to: '/session/ramesh', title: 'Do the bedside check', body: 'Five minutes, out loud, before you leave.' },
+  { to: '/story', title: 'See one family’s story', body: 'Day 5 at home: a dentist visit.' },
 ];
 
-const TOOLS = [
-  { to: '/session/ramesh', label: 'Bedside voice check', path: '/session', note: 'The teach-back on a ward tablet, before the family leaves.' },
-  { to: '/call/ramesh', label: 'Day-3 call', path: '/call', note: 'A normal call to any phone. Red flags go straight to the nurse.' },
+const TOOLS: { to: string; label: string; path: string; note: string; external?: boolean }[] = [
+  { to: '/home/ramesh', label: 'Family app', path: '/home', note: 'Your medicines, reminders and questions, in one place.' },
+  { to: '/session/ramesh', label: 'Bedside voice check', path: '/session', note: 'On a ward tablet, before you leave.' },
+  { to: '/call/ramesh', label: 'Day-3 call', path: '/call', note: 'A normal call to your phone. Warning signs go straight to the nurse.' },
   { to: '/line/ramesh', label: 'Family voice line', path: '/line', note: 'Thirty days of asking anything, by voice.' },
-  { to: '/outcomes', label: 'Outcomes for leadership', path: '/outcomes', note: 'Readmission risk, adherence and solved cases, counted from real events.' },
-  { to: '/field', label: 'Field study', path: '/field', note: 'How families answer when it is not a demo.' },
-  { to: HOSPITAL_URL, label: 'Hospital system', path: '/hospital', note: 'Aether Health, the ward dashboard it plugs into.', external: true },
 ];
 
 function scrollToId(id: string) {
@@ -244,9 +242,9 @@ function HowItWorks() {
     <section id="how" className="section" aria-labelledby="how-h">
       <div className="wrap grid gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20 lg:items-center">
         <div>
-          <h2 id="how-h" className="h2">The family says it back. SamjhaKya checks every answer.</h2>
+          <h2 id="how-h" className="h2">You say it back. SamjhaKya makes sure you’ve got it.</h2>
           <p className="lede mt-6">
-            A ward tablet asks about each medicine and warning sign in the family’s language, listens to the answer, and re-explains until it is right.
+            At the bedside, a tablet asks about each medicine and warning sign in your language. Answer the way you’d tell a neighbour. If something is off, it explains again until it’s right.
           </p>
           <ul className="mt-10 grid gap-7">
             {points.map(({ icon: Icon, title, body }) => (
@@ -262,7 +260,7 @@ function HowItWorks() {
             ))}
           </ul>
           <Link to="/session/ramesh" className="link-arrow mt-10">
-            Run the bedside check yourself <ArrowRight size={16} aria-hidden />
+            Try the bedside check <ArrowRight size={16} aria-hidden />
           </Link>
         </div>
         <TabletDemo />
@@ -336,14 +334,14 @@ function WhyItMatters() {
     <section id="why" className="section bg-ink text-paper" aria-labelledby="why-h">
       <div className="wrap grid gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20">
         <div>
-          <h2 id="why-h" className="h2">Nobody checks what the family actually understood.</h2>
+          <h2 id="why-h" className="h2">Discharge is rushed. The questions start at home.</h2>
           <p className="lede mt-6 !text-paper/75">
-            Discharge after a heart attack is a rushed talk at a crowded nursing station, plus a sheet in English medical shorthand. The person who will
-            give the medicines was often never at the bedside.
+            The plan is explained once, at a busy nursing station, with a sheet in English medical shorthand. Often the person who gives the medicines at
+            home was not even there.
           </p>
           <p className="mt-8 text-paper/90 leading-relaxed max-w-[520px]">
-            The fix is proven. Teach-back, where patients explain the plan in their own words, cut readmissions in <strong className="font-medium text-paper">5 of 6 studies</strong>{' '}
-            in a 2021 systematic review. Nurses rarely have time for it.
+            Saying the plan back in your own words works: this “teach-back” cut hospital readmissions in <strong className="font-medium text-paper">5 of 6 studies</strong>{' '}
+            in a 2021 systematic review. SamjhaKya makes the time for it.
           </p>
         </div>
         <dl className="facts">
@@ -424,13 +422,12 @@ function Conversation() {
   return (
     <section className="grid lg:grid-cols-2" aria-labelledby="voice-h">
       <div className="section !pb-0 lg:!pb-32 px-5 sm:px-10 lg:pl-12 lg:pr-16 lg:max-w-[720px] lg:ml-auto lg:w-full">
-        <h2 id="voice-h" className="h2">Remove voice and there is no product left.</h2>
+        <h2 id="voice-h" className="h2">Just talk. No forms, no reading.</h2>
         <p className="lede mt-6">
-          A tick-box quiz only tests whether someone recognises the right option. Free speech reveals what they truly believe. Many of these families
-          cannot read the English sheet and never type. At home it runs as a normal call to any phone.
+          You don’t need to read the English sheet or type anything. Speak the way you normally would. At home, it simply calls your phone.
         </p>
         <Link to="/story" className="link-arrow mt-10">
-          Watch day 5 play out on stage <ArrowRight size={16} aria-hidden />
+          Watch one family’s day 5 <ArrowRight size={16} aria-hidden />
         </Link>
       </div>
       <figure className="convo-panel" aria-label="Day 5 at home: Savitri asks about the dentist, the doctor answers, and she explains it back">
@@ -464,11 +461,10 @@ function TryIt() {
     <section id="try" className="section" aria-labelledby="try-h">
       <div className="wrap">
         <h2 id="try-h" className="h2 max-w-[760px]">
-          A family says the problem in their own words. It closes only when they can explain the answer back.
+          Ask anything, in your own words, for 30 days.
         </h2>
         <p className="lede mt-6">
-          For families caring for someone after heart treatment, by voice, in Hindi, Kannada and English. The hospital answers; SamjhaKya checks that the
-          family understood.
+          For families caring for someone after heart treatment, in Hindi, Kannada and English. Your care team answers, and SamjhaKya checks you understood.
         </p>
         <nav aria-label="Choose how you came" className="mt-14 border-t border-paper-300">
           {WAYS.map((w) => (
@@ -506,7 +502,7 @@ function SystemIndex() {
   return (
     <section className="section !pt-8" aria-labelledby="system-h">
       <div className="wrap">
-        <h2 id="system-h" className="h2">Every screen is live. Open any of them.</h2>
+        <h2 id="system-h" className="h2">What you’ll use</h2>
         <ul className="relative mt-12 border-t border-paper-300" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
           {TOOLS.map((t, i) => {
             const inner = (
@@ -552,9 +548,9 @@ function LandingFooter() {
       <div className="wrap pt-20 sm:pt-28 pb-8">
         <div className="grid gap-14 lg:grid-cols-[1.3fr_1fr]">
           <div>
-            <h2 className="h2 max-w-[640px]">Curious whether your ward is ready?</h2>
+            <h2 className="h2 max-w-[640px]">Ask your nurse for the SamjhaKya check before you go home.</h2>
             <Link to="/nurse" className="btn mt-10 bg-paper text-ink hover:bg-signal hover:text-paper !min-h-[48px] !px-6">
-              Open the nurse desk <ArrowRight size={16} aria-hidden />
+              Nurses: open the desk <ArrowRight size={16} aria-hidden />
             </Link>
           </div>
           <div className="grid grid-cols-3 gap-6 text-[15px]">

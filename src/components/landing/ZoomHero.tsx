@@ -21,11 +21,11 @@ interface Level {
 }
 
 export const LEVELS: Level[] = [
-  { src: '/zoom/01-ward.webp', alt: 'A sunlit cardiac ward; a family sits beside a patient while a nurse explains the discharge', exp: 1, place: 'Ward 4B, discharge day', short: 'Ward', line: 'What looks like a goodbye at the ward door' },
-  { src: '/zoom/02-bedside.webp', alt: 'A bedside cabinet beside a vacated bed, holding the discharge sheet, a pill strip, a phone and a glass of water', exp: 0, place: 'The bedside', short: 'Bedside', line: 'is a handover of every pill, every dose, every warning sign' },
-  { src: '/zoom/03-strip.webp', alt: 'A blister strip on the discharge sheet, next to a phone showing a SamjhaKya dose reminder', exp: -1, place: 'The discharge sheet', short: 'Strip', line: 'to someone who was never at the bedside.' },
-  { src: '/zoom/04-pill.webp', alt: 'A round coral tablet with a score line, sealed in its blister', exp: -2, place: 'Clopidogrel 75 mg', short: 'Pill', line: 'Stop this one too early after a stent,' },
-  { src: '/zoom/05-stent.webp', alt: 'A cut-away artery: a metal stent lines the wall while red blood cells flow through it', exp: -5, place: 'Inside the stent', short: 'Stent', line: 'and blood can clot inside it again.', dark: true },
+  { src: '/zoom/01-ward.webp', alt: 'A sunlit cardiac ward on discharge day; a family waits beside an empty bed', exp: 0.89, place: 'Ward 4B · discharge day', short: 'Ward', line: 'Discharge day. Soon, the care moves home with you.' },
+  { src: '/zoom/02-bedside.webp', alt: 'The bedside cabinet with the discharge sheet, a pill strip, a phone and a glass of water', exp: 0.19, place: 'The bedside', short: 'Bedside', line: 'Everything you take home is on this table.' },
+  { src: '/zoom/03-strip.webp', alt: 'A blister strip on the discharge sheet, next to a phone showing a SamjhaKya dose reminder', exp: -0.51, place: 'Your discharge sheet', short: 'Medicines', line: 'Four medicines, four timings. One must never be skipped.' },
+  { src: '/zoom/04-pill.webp', alt: 'A round coral tablet with a score line, sealed in its blister', exp: -1.21, place: 'Clopidogrel 75 mg', short: 'This pill', line: 'This one keeps the new stent in the heart open.' },
+  { src: '/zoom/05-dissolve.webp', alt: 'The coral tablet dissolving into the bloodstream among red blood cells', exp: -1.66, place: 'In the bloodstream', short: 'Inside', line: 'Every dose stops blood from clotting inside the stent.', dark: true },
 ];
 
 const IMAGE_ASPECT = 1.6;
@@ -239,7 +239,7 @@ export default function ZoomHero() {
         </div>
         <p className="sr-only">
           A dive through five scales:{' '}
-          {LEVELS.map((l) => `${formatScale(l.exp)}, ${l.place}: ${l.alt}. ${l.line}`).join(' ')} So before the family leaves, we ask: Samjha kya?
+          {LEVELS.map((l) => `${formatScale(l.exp)}, ${l.place}: ${l.alt}. ${l.line}`).join(' ')} So before you leave, we ask one thing: Samjha kya?
         </p>
 
         <div className="z-ui relative z-10 h-full max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-12 pt-20 sm:pt-24 pb-6 sm:pb-8 flex flex-col">
@@ -261,18 +261,18 @@ export default function ZoomHero() {
           <div className="relative min-h-[300px] sm:min-h-[280px] lg:max-w-[760px]">
             <div className="z-offer absolute inset-x-0 bottom-0">
               <h1 className="z-enter font-display text-[40px] sm:text-[56px] lg:text-[68px] leading-[1.0] tracking-[-0.04em] text-balance">
-                Voice teach-back for families taking a heart patient home.
+                Taking someone home after heart treatment? Be sure about every medicine.
               </h1>
               <p className="z-enter mt-5 max-w-[560px] text-[17px] sm:text-lg leading-relaxed z-soft">
-                Before discharge, the person who will give the medicines explains the plan back out loud, in Hindi, Kannada or English. SamjhaKya
-                checks every answer and alerts the nurse when a critical one is still wrong.
+                Before you leave the ward, SamjhaKya asks you about each medicine, out loud, in Hindi, Kannada or English. If anything is unclear,
+                it explains again, and your nurse knows before you go home.
               </p>
               <div className="z-enter mt-7 flex flex-col sm:flex-row gap-3">
                 <Link to="/session/ramesh" className="btn-primary !min-h-[48px] !px-6 !text-[15px]">
-                  Try the bedside check <ArrowRight size={16} aria-hidden />
+                  Start the bedside check <ArrowRight size={16} aria-hidden />
                 </Link>
-                <Link to="/nurse" className="btn-secondary z-btn-on-picture !min-h-[48px] !px-6 !text-[15px]">
-                  Open the nurse desk
+                <Link to="/home/ramesh" className="btn-secondary z-btn-on-picture !min-h-[48px] !px-6 !text-[15px]">
+                  Open the family app
                 </Link>
               </div>
             </div>
@@ -286,7 +286,7 @@ export default function ZoomHero() {
               </p>
             ))}
             <p className="z-close absolute inset-x-0 bottom-0 opacity-0" aria-hidden>
-              <span className="block text-lg z-soft mb-3">So before the family leaves, we ask:</span>
+              <span className="block text-lg z-soft mb-3">So before you leave, we ask one thing:</span>
               <span className="block font-display text-[64px] sm:text-[96px] lg:text-[124px] leading-[0.9] tracking-[-0.05em]">
                 Samjha <span className="text-signal">kya?</span>
               </span>
@@ -330,15 +330,15 @@ function ReducedHero() {
     <section id="top" className="relative pt-24 sm:pt-28 pb-16" data-day="0" aria-label="SamjhaKya">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-12">
         <h1 className="font-display text-[40px] sm:text-[64px] leading-[1.0] tracking-[-0.04em] max-w-[900px]">
-          Voice teach-back for families taking a heart patient home.
+          Taking someone home after heart treatment? Be sure about every medicine.
         </h1>
         <p className="mt-5 max-w-[600px] text-lg leading-relaxed text-ink-700">
-          Before discharge, the person who will give the medicines explains the plan back out loud, in Hindi, Kannada or English. SamjhaKya checks every
-          answer and alerts the nurse when a critical one is still wrong.
+          Before you leave the ward, SamjhaKya asks you about each medicine, out loud, in Hindi, Kannada or English. If anything is unclear, it explains
+          again, and your nurse knows before you go home.
         </p>
         <div className="mt-7 flex flex-col sm:flex-row gap-3">
           <Link to="/session/ramesh" className="btn-primary !min-h-[48px] !px-6">
-            Try the bedside check <ArrowRight size={16} aria-hidden />
+            Start the bedside check <ArrowRight size={16} aria-hidden />
           </Link>
           <Link to="/nurse" className="btn-secondary !min-h-[48px] !px-6">
             Open the nurse desk
@@ -358,7 +358,7 @@ function ReducedHero() {
           ))}
         </ol>
         <p className="mt-12 font-display text-[44px] sm:text-[72px] leading-none tracking-[-0.045em]">
-          So before the family leaves, we ask: <span className="text-signal-ink">Samjha kya?</span>
+          So before you leave, we ask one thing: <span className="text-signal-ink">Samjha kya?</span>
         </p>
       </div>
     </section>

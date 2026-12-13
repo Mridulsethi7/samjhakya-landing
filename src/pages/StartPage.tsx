@@ -127,6 +127,7 @@ export default function StartPage() {
       <LandingNav />
       <ZoomHero />
       <WhyItMatters />
+      <Solution />
       <HowItWorks />
       <Journey />
       <Conversation />
@@ -141,12 +142,11 @@ export default function StartPage() {
 // ---------- navigation ----------
 function LandingNav() {
   const [current, setCurrent] = useState<string | null>(null);
-  const [solid, setSolid] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [light, setLight] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    // where am I: the section whose top half holds the middle of the screen
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.isIntersecting && setCurrent(e.target.id)),
       { rootMargin: '-45% 0px -50% 0px' },
@@ -158,11 +158,16 @@ function LandingNav() {
     let lastY = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      setSolid(y > window.innerHeight * 0.85);
-      setHidden(y > lastY && y > 400);
+      const hero = document.getElementById('top');
+      const heroEnd = hero ? hero.offsetTop + hero.offsetHeight - 80 : window.innerHeight;
+      // dark glass over the dive and dark sections, ivory glass over ivory pages
+      const darkHere = y < heroEnd || !!document.elementFromPoint(window.innerWidth / 2, 40)?.closest('.bg-ink');
+      setLight(!darkHere);
+      setCompact(y > lastY + 2 && y > 300 ? true : y < lastY - 2 ? false : (c => c));
       lastY = y;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
     return () => {
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
@@ -170,7 +175,6 @@ function LandingNav() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.style.overflow = open ? 'hidden' : '';
     getLenis()?.[open ? 'stop' : 'start']();
   }, [open]);
 
@@ -181,35 +185,32 @@ function LandingNav() {
   };
 
   return (
-    <header className={`landing-nav ${solid ? 'is-solid' : ''} ${hidden && !open ? 'is-hidden' : ''}`}>
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-12 h-16 sm:h-[72px] flex items-center justify-between gap-6">
+    <>
+      <header className={`pill-nav ${light ? 'is-light' : ''} ${compact && !open ? 'is-compact' : ''}`}>
         <a href="#top" onClick={(e) => go(e, 'top')} className="landing-mark" aria-label="SamjhaKya, back to the top">
           <MarkDot />
           <span className="wordmark">
             Samjha<span className="wordmark-kya">Kya</span>
           </span>
         </a>
-        <nav aria-label="On this page" className="hidden lg:flex items-center gap-1">
+        <nav aria-label="On this page" className="pn-links">
           {NAV.map((n) => (
-            <a key={n.id} href={`#${n.id}`} onClick={(e) => go(e, n.id)} className="nav-item" aria-current={current === n.id ? 'location' : undefined}>
+            <a key={n.id} href={`#${n.id}`} onClick={(e) => go(e, n.id)} className="pn-link" aria-current={current === n.id ? 'location' : undefined}>
               {n.label}
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <Link to="/nurse" className="nav-item max-sm:!hidden">
-            Nurse desk
+        <div className="flex items-center gap-1">
+          <Link to="/home/ramesh" className="pn-cta">
+            Try it <ArrowRight size={14} aria-hidden />
           </Link>
-          <Link to="/home/ramesh" className="btn-primary !min-h-[42px] max-sm:!hidden">
-            Try the family app
-          </Link>
-          <button type="button" className="lg:hidden nav-icon" aria-expanded={open} aria-controls="landing-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
-            {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
+          <button type="button" className="pn-menu" aria-expanded={open} aria-controls="landing-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
+            {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
           </button>
         </div>
-      </div>
+      </header>
       {open && (
-        <div id="landing-menu" className="landing-menu lg:hidden">
+        <div id="landing-menu" className="pn-sheet lg:hidden">
           <nav aria-label="On this page" className="flex flex-col">
             {NAV.map((n) => (
               <a key={n.id} href={`#${n.id}`} onClick={(e) => go(e, n.id)} className="landing-menu-link">
@@ -223,19 +224,47 @@ function LandingNav() {
           </nav>
         </div>
       )}
-    </header>
+    </>
   );
 }
 
 function MarkDot() {
   // a speech bubble with a tick: "said it, understood it"
   return (
-    <span className="brand-glyph relative grid h-[30px] w-[30px] place-items-center rounded-[9px] bg-ink" aria-hidden>
+    <span className="brand-glyph relative grid h-[28px] w-[28px] place-items-center rounded-[8px] bg-signal" aria-hidden>
       <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="#F2F0EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7l-4 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z" />
-        <path d="M8.5 11l2.3 2.3 4.7-4.6" stroke="#E8572E" />
+        <path d="M8.5 11l2.3 2.3 4.7-4.6" />
       </svg>
     </span>
+  );
+}
+
+// ---------- the solution, as five numbered statements ----------
+function Solution() {
+  const steps = [
+    { big: 'The doctor speaks the plan.', small: 'Voice orders, read back for confirmation. Nothing is typed twice.' },
+    { big: 'A nurse checks. The doctor signs.', small: 'Families only ever hear a plan a doctor has signed.' },
+    { big: 'The family hears it in their language.', small: 'Hindi, Kannada or English, spoken, built from approved sentences.' },
+    { big: 'They say it back.', small: 'Every answer is checked against the plan. Anything unclear is explained again.' },
+    { big: 'At home, every problem gets an owner.', small: 'Spoken, triaged for danger signs first, and closed only when the family understands the answer.' },
+  ];
+  return (
+    <section id="solution" className="section" aria-labelledby="solution-h">
+      <div className="wrap">
+        <p className="label reveal">What SamjhaKya does</p>
+        <h2 id="solution-h" className="h2 mt-5 max-w-[1000px] reveal">Discharge, explained until it’s understood.</h2>
+        <ol className="mt-16">
+          {steps.map((st, i) => (
+            <li key={st.big} className="statement reveal">
+              <span className="label !text-signal-ink">[ {i + 1} ]</span>
+              <p className="font-display font-medium text-[30px] sm:text-[40px] lg:text-[48px] leading-[1] tracking-[-0.03em]">{st.big}</p>
+              <p className="col-start-2 lg:col-start-auto text-[17px] leading-relaxed text-ink-500 max-w-[440px]">{st.small}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
@@ -250,7 +279,7 @@ function HowItWorks() {
     <section id="how" className="section" aria-labelledby="how-h">
       <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20 lg:items-center">
         <div>
-          <h2 id="how-h" className="h2">The family says it back. SamjhaKya makes sure it’s right.</h2>
+          <h2 id="how-h" className="h2">Said back, in their own words.</h2>
           <p className="lede mt-6">
             A doctor speaks the orders, a nurse checks them and the doctor signs. SamjhaKya then explains that signed plan to the family in their language and asks them to put each part in their own words.
           </p>
@@ -472,11 +501,11 @@ function Conversation() {
 
 // ---------- the hospital's side ----------
 function ForHospitals() {
-  const roles = [
-    { who: 'Doctors', line: 'Speak the orders and hear them read back.', body: 'Preview the exact words the family will hear, sign with a PIN, and withdraw or update a plan at any time.' },
-    { who: 'Nurses', line: 'One list, sorted by urgency.', body: 'Every concern has an owner and a due time. Urgent ones move to the next person if nobody responds.' },
-    { who: 'Hospitals', line: 'A record of what was understood.', body: 'What was taught, what the family said back, and which problems are still open after discharge.' },
-  ];
+  const queue = [
+    { level: 'Urgent', tone: 'bad', said: '“Saans phool rahi hai, raat se.”', who: 'Day 4 · Hindi', owner: 'Nurse Priya', due: 'Now', note: 'Danger sign. Family told to call 108.' },
+    { level: 'Today', tone: 'warn', said: '“Dentist ne daant nikalne ko kaha hai.”', who: 'Day 5 · Hindi', owner: 'Dr. Rao', due: '4 pm', note: 'Medicine question for the doctor.' },
+    { level: 'Routine', tone: 'calm', said: '“Tablets will finish on Friday.”', who: 'Day 9 · English', owner: 'Pharmacy', due: 'Tomorrow', note: 'Refill before supply runs out.' },
+  ] as const;
   return (
     <section id="hospital" className="section" aria-labelledby="hospital-h">
       <div className="wrap">
@@ -484,16 +513,66 @@ function ForHospitals() {
           <h2 id="hospital-h" className="h2 max-w-[640px] reveal">The hospital stays in the loop.</h2>
           <p className="lede reveal">Problems from home reach the nurse desk with an urgency, an owner and a due time. Nothing closes until the family has understood the answer.</p>
         </div>
-        <ul className="mt-14 grid gap-4 md:grid-cols-3">
-          {roles.map((r, i) => (
-            <li key={r.who} className="role-card reveal">
-              <p className="eyebrow"><span className="text-signal-ink tabular-nums">0{i + 1}</span> · {r.who}</p>
-              <p className="mt-8 font-display text-[26px] sm:text-[28px] leading-[1.08] tracking-[-0.03em]">{r.line}</p>
-              <p className="mt-4 text-ink-500 leading-relaxed">{r.body}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-10 max-w-[760px] text-ink-500 leading-relaxed reveal">
+        <div className="mt-14 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <figure className="reveal">
+            <div className="panel" aria-label="Sample nurse desk: open problems sorted by urgency">
+              <div className="panel-head">
+                <span className="font-medium">Open problems</span>
+                <span className="demo-tag bg-paper-200 text-ink-500">Sample</span>
+              </div>
+              <ul>
+                {queue.map((q) => (
+                  <li key={q.said} className="queue-row">
+                    <span className={`urgency urgency-${q.tone}`}>{q.level}</span>
+                    <div className="min-w-0">
+                      <p lang="hi" className="font-medium truncate">{q.said}</p>
+                      <p className="text-sm text-ink-500 truncate">{q.who} · {q.note}</p>
+                    </div>
+                    <div className="hidden sm:block text-right text-sm shrink-0">
+                      <p className="font-medium">{q.owner}</p>
+                      <p className="text-ink-500">Due {q.due}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <figcaption className="mt-5 max-w-[520px]">
+              <p className="font-medium">For nurses: one list, sorted by urgency.</p>
+              <p className="mt-1 text-ink-500 leading-relaxed">Every problem has an owner and a due time. Urgent ones move to the next person if nobody responds.</p>
+            </figcaption>
+          </figure>
+          <figure className="reveal">
+            <div className="panel" aria-label="Sample doctor review: an order read back before signing">
+              <div className="panel-head">
+                <span className="font-medium">Plan review · v2</span>
+                <span className="demo-tag bg-paper-200 text-ink-500">In development</span>
+              </div>
+              <div className="p-5 sm:p-6 grid gap-4">
+                <div>
+                  <p className="demo-label"><Mic size={12} aria-hidden /> Doctor says</p>
+                  <p className="bubble-family text-[15px]">“Atorvastatin 40, once at night, continue.”</p>
+                </div>
+                <div>
+                  <p className="demo-label">Read back</p>
+                  <p className="bubble-app text-[15px]">Atorvastatin 40 mg · 1 tablet · at night · continue until the doctor stops it. Correct?</p>
+                </div>
+                <div className="rounded-2xl border border-paper-300 p-4">
+                  <p className="demo-label !mb-1">What the family will hear</p>
+                  <p lang="hi" className="text-[15px]">“Yeh goli roz raat ko leni hai. Doctor bolein tabhi band karna.”</p>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm text-ink-500">Checked by nurse · awaiting signature</span>
+                  <span className="btn-primary !min-h-[38px] !px-4 !text-[14px] pointer-events-none">Sign with PIN</span>
+                </div>
+              </div>
+            </div>
+            <figcaption className="mt-5 max-w-[520px]">
+              <p className="font-medium">For doctors: speak the orders, hear them back.</p>
+              <p className="mt-1 text-ink-500 leading-relaxed">Preview the exact words the family will hear, then sign. Plans keep a version history and can be withdrawn.</p>
+            </figcaption>
+          </figure>
+        </div>
+        <p className="mt-14 max-w-[760px] text-ink-500 leading-relaxed reveal">
           <span className="font-medium text-ink">Where AI helps, and where it doesn’t.</span> AI turns speech into text, reads medicine strips, raises urgency and drafts staff notes.
           It never writes orders or medical advice, and never lowers urgency. When something is unclear, it stays silent and asks a person.
         </p>

@@ -23,7 +23,7 @@ export default {
         slate: defaultColors.slate,
         rose: defaultColors.red,
         // neutrals: page #F2F0EB, surface #FAF9F6, hairline #D9D5CB
-        paper: { DEFAULT: '#F2F0EB', 50: '#FAF9F6', 100: '#F2F0EB', 200: '#E9E6DF', 300: '#D9D5CB' },
+        paper: { DEFAULT: '#F7F3EC', 50: '#FBF9F5', 100: '#F7F3EC', 200: '#E9E6DF', 300: '#D9D5CB' },
         // ink #121212; every step used for text keeps >= 4.5:1 on paper
         ink: { DEFAULT: '#121212', 700: '#2A2825', 500: '#56524B', 400: '#66625A', 300: '#A8A398' },
         // family stage: warm near-black

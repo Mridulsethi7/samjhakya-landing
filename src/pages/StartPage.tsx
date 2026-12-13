@@ -1,6 +1,6 @@
 // "/" — the front door, in the Until-style editorial language (Figma: "SamjhaKya redesign").
-// One motif carries the page: a day counter that runs from discharge (Day 00) to the 30 days at home.
-// Smooth scroll (Lenis) + GSAP ScrollTrigger: a pinned hero whose lines scrub in, a scrubbed
+// It opens with a Powers-of-Ten zoom (ward door → inside the stent), then a day counter carries the
+// rest (Day 00 → the 30 days at home). Smooth scroll (Lenis) + GSAP ScrollTrigger: a scrubbed
 // principle, counters that count up, a pinned horizontal journey on desktop, and a cursor preview.
 // Everything still links into the real app: the three ways in, the story, the desk and every tool.
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -11,16 +11,11 @@ import { HOSPITAL_URL } from '../components/common';
 import { SAID, SAMPLE_DOCTOR_ANSWER, STORY_PEOPLE } from '../components/story/script';
 import GrainField from '../components/landing/GrainField';
 import Loader from '../components/landing/Loader';
+import ZoomHero from '../components/landing/ZoomHero';
 import { Bracket, SplitWords } from '../components/landing/Split';
 import { gsap, pad2, prefersReducedMotion, ScrollTrigger, useSmoothScroll } from '../components/landing/motion';
 
 // ---------- content ----------
-const HERO_GROUPS: string[][] = [
-  ['What looks like a goodbye at the ward door,', 'is also a handover.'],
-  ['Every pill, every dose, every warning sign,', 'passed to someone who was never at the bedside.'],
-  ['To know what a family understood,', 'a tick-box is not enough.', 'Ask them to say it back,', 'in their own words.'],
-];
-
 const WAYS = [
   { n: '01', to: '/home/ramesh', title: 'I’m family', body: 'Ask by voice. No typing.' },
   { n: '02', to: '/nurse', title: 'I’m the hospital', body: 'The desk, with the ward PIN.' },
@@ -67,7 +62,6 @@ const TOOLS = [
 export default function StartPage() {
   useSmoothScroll();
   const root = useRef<HTMLDivElement>(null);
-  const warmth = useRef(0.35);
   const [ready, setReady] = useState(false);
 
   useLayoutEffect(() => {
@@ -105,47 +99,10 @@ export default function StartPage() {
       });
 
       if (reduced) {
-        // no pin, no scrub: the hero becomes a plain section and every line is readable at once
-        document.querySelector('.hero')?.classList.add('hero-static');
         gsap.set('.hw, .pw', { opacity: 1 });
         return;
       }
 
-      // ---- hero: pinned via CSS sticky; the scrub moves the story along ----
-      const groups = gsap.utils.toArray<HTMLElement>('.hero-group');
-      const clock = { m: 30 };
-      const clockEl = document.querySelector<HTMLElement>('.hero-clock');
-      const hero = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: {
-          trigger: '.hero',
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.6,
-          onUpdate: (self) => (warmth.current = 0.35 + self.progress * 0.65),
-        },
-      });
-      hero.to(clock, {
-        m: 0,
-        duration: groups.length * 2,
-        onUpdate: () => {
-          if (clockEl) clockEl.textContent = `00:${pad2(Math.floor(clock.m))}:${pad2(Math.floor((clock.m % 1) * 60))}`;
-        },
-      }, 0);
-      groups.forEach((g, i) => {
-        const words = g.querySelectorAll('.hw');
-        const at = i * 2;
-        if (i > 0) {
-          hero.fromTo(g, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.4 }, at - 0.2);
-          hero.fromTo(words, { opacity: 0.12 }, { opacity: 1, stagger: 0.08, duration: 0.3 }, at);
-        }
-        if (i < groups.length - 1) hero.to(g, { autoAlpha: 0, y: -60, duration: 0.5 }, at + 1.6);
-      });
-      hero.to('.hero-cue', { autoAlpha: 0, duration: 0.3 }, 0);
-
-      // hero intro after the loader: the counter rises, then the first lines light up word by word
-      gsap.from('.hero-intro', { yPercent: 110, duration: 1.1, ease: 'power3.out', stagger: 0.08 });
-      gsap.fromTo(groups[0]?.querySelectorAll('.hw') ?? [], { opacity: 0.12 }, { opacity: 1, duration: 0.5, stagger: 0.06, ease: 'power2.out', delay: 0.5 });
       gsap.from('.landing-nav', { y: -20, autoAlpha: 0, duration: 0.8, ease: 'power3.out', delay: 0.3 });
 
       // ---- principle: words light up as you read ----
@@ -246,43 +203,8 @@ export default function StartPage() {
       <Loader onDone={() => setReady(true)} />
       <LandingNav />
 
-      {/* 01 HERO */}
-      <section className="hero relative h-[340vh]" data-day="0" aria-label="Introduction">
-        <div className="sticky top-0 h-[100svh] overflow-hidden">
-          <GrainField warmthRef={warmth} className="absolute inset-0 h-full w-full" />
-          <div className="relative h-full max-w-[1440px] mx-auto px-5 sm:px-12 pt-24 sm:pt-28 pb-8 flex flex-col">
-            <div className="shrink-0 overflow-hidden">
-              <Bracket className="hero-intro inline-block text-ink-500">Discharge · cardiology ward</Bracket>
-            </div>
-            <div className="shrink-0 overflow-hidden mt-2">
-              <p className="hero-intro font-mono text-[22vw] sm:text-[13vw] lg:text-[148px] leading-[0.9] tracking-[-0.05em]" aria-label="Day 0">
-                DAY <span data-day-readout>00</span>
-              </p>
-            </div>
-            <div className="shrink-0 overflow-hidden mt-3">
-              <p className="hero-intro font-mono text-xs uppercase tracking-[0.06em] text-ink-500">
-                <span className="hero-clock tabular-nums text-ink">00:30:00</span> before the family leaves
-              </p>
-            </div>
-
-            <div className="relative flex-1 mt-8 lg:mt-0">
-              {HERO_GROUPS.map((lines, i) => (
-                <div key={i} className={`hero-group ${i ? 'absolute inset-x-0 top-0 lg:top-[8%] opacity-0 invisible' : 'lg:absolute lg:inset-x-0 lg:top-[8%]'} lg:left-[48%] max-w-[680px]`}>
-                  {lines.map((l) => (
-                    <SplitWords key={l} text={l} as="p" wordClass="hw" className="font-display text-[34px] sm:text-[48px] lg:text-[54px] leading-[1.06] tracking-[-0.035em] mb-3" />
-                  ))}
-                </div>
-              ))}
-            </div>
-
-            <div className="shrink-0 flex items-end justify-between gap-4 font-mono text-[11px] sm:text-xs uppercase tracking-[0.06em] text-ink-500">
-              <span className="hidden sm:inline">Voice teach-back · Hindi · Kannada · English</span>
-              <span className="hero-cue text-ink">[ Scroll to discover ]</span>
-              <span>Day 00 → Day 30</span>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 01 THE ZOOM: ward door → inside the stent */}
+      <ZoomHero ready={ready} />
 
       {/* 02 PRINCIPLE + WAYS IN */}
       <section className="relative max-w-[1440px] mx-auto px-5 sm:px-12 pt-28 sm:pt-40 pb-24" data-day="0" aria-labelledby="principle">

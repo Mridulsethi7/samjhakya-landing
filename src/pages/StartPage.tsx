@@ -6,26 +6,23 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, BellRing, Check, Menu, Mic, ShieldAlert, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Menu, Mic, ShieldAlert, X } from 'lucide-react';
 import { HOSPITAL_URL } from '../components/common';
-import { SAID, SAMPLE_DOCTOR_ANSWER, STORY_PEOPLE } from '../components/story/script';
+import { SAID } from '../components/story/script';
 import ZoomHero from '../components/landing/ZoomHero';
+import ExplainBack from '../components/landing/ExplainBack';
+import LoopMap from '../components/landing/LoopMap';
+import LiveDesk from '../components/landing/LiveDesk';
 import { gsap, getLenis, pad2, prefersReducedMotion, ScrollTrigger, useSmoothScroll } from '../components/landing/motion';
 
 // ---------- content ----------
 const NAV = [
-  { id: 'why', label: 'The problem' },
-  { id: 'how', label: 'How it works' },
+  { id: 'solution', label: 'What it does' },
+  { id: 'demo', label: 'The bedside check' },
   { id: 'journey', label: 'After discharge' },
   { id: 'hospital', label: 'For hospitals' },
   { id: 'try', label: 'Try it' },
-];
-
-const FACTS = [
-  { n: '31%', text: 'of discharge notes covered all four basics: diagnosis, medicines, lifestyle advice and follow-up.', src: 'Study at three Indian public hospitals' },
-  { n: 'At home', text: 'doses get missed, brands get mixed up, medicines are stopped too early and warning signs are overlooked.', src: 'Common gaps after discharge' },
-  { n: 'Too late', text: 'is when the hospital usually hears about it: when the patient comes back.', src: 'The gap SamjhaKya closes' },
-];
+]
 
 interface Stop {
   day: number;
@@ -35,30 +32,22 @@ interface Stop {
   quote?: string;
   verdict?: string;
   dark?: boolean;
+  visual?: 'check' | 'doses' | 'call' | 'track' | 'answer' | 'line';
 }
 const JOURNEY: Stop[] = [
-  { day: 0, tick: 'Plan', title: 'The doctor speaks the plan. A nurse checks it, the doctor signs.', body: 'Medicines, timings, warning signs and the next visit. Families only ever hear a signed plan.' },
-  { day: 0, tick: 'Explain', title: 'At the bedside, it explains in your language.', body: 'Hindi, Kannada, English or a mix. Then it asks you to say each part back.', quote: '“Ghar jaake yeh goli kab tak leni hai?”' },
-  { day: 0, tick: 'Check', title: 'Each answer is checked against the plan.', body: 'An unclear answer counts as not understood yet.', quote: '“Jab tak dard hai, tab tak.”', verdict: 'Not understood, important' },
-  { day: 0, tick: 'Re-explain', title: 'It explains again, simply. Then asks again.', body: '', quote: '“Yeh goli roz leni hai, dard na ho tab bhi. Doctor bolein tabhi band karna.”', dark: true },
-  { day: 0, tick: 'Nurse', title: 'Anything still unclear goes to the nurse.', body: 'Before you leave, with exactly what was said.' },
-  { day: 3, tick: 'Call', title: 'Day 3: a call to your own phone.', body: 'Which doses were given? Any warning signs? Danger signs are checked first and go straight to the nurse.', quote: '“Aaj kaunsi goliyan di? Koi nayi takleef?”' },
-  { day: 5, tick: 'Problem', title: 'A new problem comes up at home.', body: 'Press one button and say it. A named person at the hospital owns it until you have understood the answer.', quote: `“${SAID.problem}”`, dark: true },
-  { day: 7, tick: 'Call', title: 'Day 7: a second call.', body: 'Same check, same language. Anything new goes to the nurse.' },
-  { day: 30, tick: 'Line', title: 'The family line stays open for 30 days.', body: 'Answers come only from advice the care team has approved.' },
+  { day: 0, tick: 'Leave', title: 'Leaving hospital, understood.', body: 'Every line of the signed plan said back at the bedside. Anything unclear went to the nurse first.', visual: 'check' },
+  { day: 1, tick: 'Home', title: 'The first day at home.', body: 'Each dose on the family’s phone, with a picture of the strip. One tap: given.', visual: 'doses' },
+  { day: 3, tick: 'Call', title: 'Day 3: a call to your own phone.', body: 'Which doses were given? Any warning signs? Danger signs are checked first.', quote: '“Aaj kaunsi goliyan di? Koi nayi takleef?”', visual: 'call' },
+  { day: 4, tick: 'Track', title: 'Medicines and routine, tracked.', body: 'Missed doses and refills show up before they become a problem.', visual: 'track' },
+  { day: 5, tick: 'Concern', title: 'A worry comes up. Press one button and say it.', body: '', quote: `“${SAID.problem}”`, dark: true },
+  { day: 5, tick: 'Answer', title: 'The hospital answers. In the family’s language.', body: 'A named person owns it. The answer comes from the doctor, and the case closes only when the family says it back.', visual: 'answer' },
+  { day: 30, tick: 'Line', title: 'The family line stays open for 30 days.', body: 'Answers come only from advice the care team has approved.', visual: 'line' },
 ];
 
 const WAYS = [
   { to: '/home/ramesh', title: 'I’m family', body: 'Ask by voice. No typing.' },
   { to: '/session/ramesh', title: 'Try the bedside check', body: 'A few minutes, out loud, before you leave.' },
   { to: '/story', title: 'See one family’s story', body: 'Day 5 at home: a dentist visit.' },
-];
-
-const TOOLS: { to: string; label: string; path: string; note: string; external?: boolean }[] = [
-  { to: '/home/ramesh', label: 'Family app', path: '/home', note: 'Your medicines, reminders and questions, in one place.' },
-  { to: '/session/ramesh', label: 'Bedside voice check', path: '/session', note: 'On a ward tablet, before you leave.' },
-  { to: '/call/ramesh', label: 'Day-3 call', path: '/call', note: 'A normal call to your phone. Warning signs go straight to the nurse.' },
-  { to: '/line/ramesh', label: 'Family voice line', path: '/line', note: 'Thirty days of asking anything, by voice.' },
 ];
 
 function scrollToId(id: string) {
@@ -112,7 +101,16 @@ export default function StartPage() {
         });
       });
       mm.add('(max-width: 1023px)', () => {
-        stops.forEach((s, i) => ScrollTrigger.create({ trigger: s, start: 'top 60%', end: 'bottom 60%', onToggle: (self) => self.isActive && setStop(i) }));
+        // swipeable row: the day follows the card in view
+        const track = document.querySelector<HTMLElement>('.journey-track');
+        if (!track) return;
+        const onSwipe = () => {
+          const w = stops[0]?.offsetWidth || 1;
+          setStop(Math.round(track.scrollLeft / (w + 16)));
+        };
+        track.addEventListener('scroll', onSwipe, { passive: true });
+        setStop(0);
+        return () => track.removeEventListener('scroll', onSwipe);
       });
     }, root);
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
@@ -121,19 +119,16 @@ export default function StartPage() {
 
   return (
     <div ref={root} className="landing bg-paper text-ink">
-      <a href="#why" className="skip-link">
+      <a href="#solution" className="skip-link">
         Skip to content
       </a>
       <LandingNav />
       <ZoomHero />
-      <WhyItMatters />
-      <Solution />
-      <HowItWorks />
+      <LoopMap />
+      <ExplainBack />
       <Journey />
-      <Conversation />
-      <ForHospitals />
+      <LiveDesk />
       <TryIt />
-      <SystemIndex />
       <LandingFooter />
     </div>
   );
@@ -145,6 +140,7 @@ function LandingNav() {
   const [light, setLight] = useState(false);
   const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(false);
+  const bar = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -161,8 +157,11 @@ function LandingNav() {
       const hero = document.getElementById('top');
       const heroEnd = hero ? hero.offsetTop + hero.offsetHeight - 80 : window.innerHeight;
       // dark glass over the dive and dark sections, ivory glass over ivory pages
-      const darkHere = y < heroEnd || !!document.elementFromPoint(window.innerWidth / 2, 40)?.closest('.bg-ink');
+      const under = document.elementFromPoint(window.innerWidth / 2, 96);
+      const darkHere = (y < heroEnd && !under?.closest('.z-home')) || !!under?.closest('.bg-ink');
       setLight(!darkHere);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (bar.current) bar.current.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
       setCompact(y > lastY + 2 && y > 300 ? true : y < lastY - 2 ? false : (c => c));
       lastY = y;
     };
@@ -186,6 +185,7 @@ function LandingNav() {
 
   return (
     <>
+      <div className="scroll-progress" aria-hidden><span ref={bar} /></div>
       <header className={`pill-nav ${light ? 'is-light' : ''} ${compact && !open ? 'is-compact' : ''}`}>
         <a href="#top" onClick={(e) => go(e, 'top')} className="landing-mark" aria-label="SamjhaKya, back to the top">
           <MarkDot />
@@ -201,9 +201,9 @@ function LandingNav() {
           ))}
         </nav>
         <div className="flex items-center gap-1">
-          <Link to="/home/ramesh" className="pn-cta">
-            Try it <ArrowRight size={14} aria-hidden />
-          </Link>
+          <a href="#demo" onClick={(e) => go(e, 'demo')} className="pn-cta">
+            <span className="pn-cta-dot" aria-hidden />Try the demo <ArrowRight size={14} aria-hidden />
+          </a>
           <button type="button" className="pn-menu" aria-expanded={open} aria-controls="landing-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
             {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
           </button>
@@ -240,176 +240,37 @@ function MarkDot() {
   );
 }
 
-// ---------- the solution, as five numbered statements ----------
-function Solution() {
-  const steps = [
-    { big: 'The doctor speaks the plan.', small: 'Voice orders, read back for confirmation. Nothing is typed twice.' },
-    { big: 'A nurse checks. The doctor signs.', small: 'Families only ever hear a plan a doctor has signed.' },
-    { big: 'The family hears it in their language.', small: 'Hindi, Kannada or English, spoken, built from approved sentences.' },
-    { big: 'They say it back.', small: 'Every answer is checked against the plan. Anything unclear is explained again.' },
-    { big: 'At home, every problem gets an owner.', small: 'Spoken, triaged for danger signs first, and closed only when the family understands the answer.' },
-  ];
-  return (
-    <section id="solution" className="section" aria-labelledby="solution-h">
-      <div className="wrap">
-        <p className="label reveal">What SamjhaKya does</p>
-        <h2 id="solution-h" className="h2 mt-5 max-w-[1000px] reveal">Discharge, explained until it’s understood.</h2>
-        <ol className="mt-16">
-          {steps.map((st, i) => (
-            <li key={st.big} className="statement reveal">
-              <span className="label !text-signal-ink">[ {i + 1} ]</span>
-              <p className="font-display font-medium text-[30px] sm:text-[40px] lg:text-[48px] leading-[1] tracking-[-0.03em]">{st.big}</p>
-              <p className="col-start-2 lg:col-start-auto text-[17px] leading-relaxed text-ink-500 max-w-[440px]">{st.small}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-// ---------- how it works: the product itself, as live UI ----------
-function HowItWorks() {
-  const points = [
-    { icon: Mic, title: 'Spoken, not read', body: 'Hindi, Kannada, English or a mix. No English sheet to decode, nothing to type.' },
-    { icon: ShieldAlert, title: 'Checked against the signed plan', body: 'Answers are compared with what the doctor ordered. The instructions that matter most are checked most strictly.' },
-    { icon: BellRing, title: 'A nurse steps in', body: 'If something important is still unclear after a second explanation, the nurse is told before the family leaves.' },
-  ];
-  return (
-    <section id="how" className="section" aria-labelledby="how-h">
-      <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20 lg:items-center">
-        <div>
-          <h2 id="how-h" className="h2">Said back, in their own words.</h2>
-          <p className="lede mt-6">
-            A doctor speaks the orders, a nurse checks them and the doctor signs. SamjhaKya then explains that signed plan to the family in their language and asks them to put each part in their own words.
-          </p>
-          <ul className="mt-10 grid gap-7">
-            {points.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex gap-4">
-                <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-paper" aria-hidden>
-                  <Icon size={18} strokeWidth={1.75} />
-                </span>
-                <div>
-                  <p className="font-medium text-[17px]">{title}</p>
-                  <p className="mt-1 text-ink-500 leading-relaxed">{body}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <Link to="/session/ramesh" className="link-arrow mt-10">
-            Try the bedside check <ArrowRight size={16} aria-hidden />
-          </Link>
-        </div>
-        <TabletDemo />
-      </div>
-    </section>
-  );
-}
-
-function TabletDemo() {
-  const steps: { n: number; label: string; tag?: { kind: 'bad' | 'ok'; text: string }; text?: string; family?: boolean; state?: 'bad' | 'ok' }[] = [
-    { n: 1, label: 'Asks about the signed plan', text: '“Ghar jaake yeh goli kab tak leni hai?”' },
-    { n: 2, label: 'Savitri answers, out loud', text: '“Jab tak dard hai, tab tak.”', family: true },
-    { n: 3, label: 'Checked against the plan', tag: { kind: 'bad', text: 'Doesn’t match · important' }, state: 'bad' },
-    { n: 4, label: 'Explains again, simply', text: '“Yeh goli roz leni hai, dard na ho tab bhi. Doctor bolein tabhi band karna.”' },
-    { n: 5, label: 'Answers again', text: '“Roz deni hai. Doctor bolenge tabhi band karenge.”', family: true, tag: { kind: 'ok', text: 'Matches the plan' }, state: 'ok' },
-  ];
-  return (
-    <figure className="relative" aria-label="Sample bedside check: a misunderstood answer is caught, explained again and then understood">
-      <div className="tablet">
-        <div className="flex items-center justify-between gap-3 border-b border-paper-300 px-5 sm:px-7 py-5">
-          <div className="min-w-0">
-            <p className="font-medium tracking-[-0.01em]">Discharge check · Ramesh K.</p>
-            <p className="text-sm text-ink-500 truncate">Savitri, his wife, gives the medicines at home</p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="demo-tag bg-paper-200 text-ink-500">Sample</span>
-            <span className="rounded-full border border-paper-300 px-3 py-1 text-sm" lang="hi">हिन्दी</span>
-          </div>
-        </div>
-        <ol className="grid gap-5 px-5 sm:px-7 py-6">
-          {steps.map((st) => (
-            <li key={st.n} className="demo-step">
-              <span className={`demo-num ${st.state === 'bad' ? 'is-bad' : st.state === 'ok' ? 'is-ok' : ''}`} aria-hidden>
-                {st.state === 'ok' ? <Check size={14} /> : st.n}
-              </span>
-              <div className="min-w-0">
-                <p className="demo-label">
-                  {st.family && <Mic size={12} aria-hidden />}
-                  {st.label}
-                  {st.tag && !st.text && <span className={`demo-tag ${st.tag.kind}`}>{st.tag.text}</span>}
-                </p>
-                {st.text && (
-                  <p lang="hi" className={`${st.family ? 'bubble-family' : 'bubble-app'} text-[15px]`}>
-                    {st.text}
-                  </p>
-                )}
-                {st.tag && st.text && (
-                  <p className="mt-2">
-                    <span className={`demo-tag ${st.tag.kind}`}>
-                      <Check size={12} aria-hidden /> {st.tag.text}
-                    </span>
-                  </p>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-paper-300 bg-paper-200/50 px-5 sm:px-7 py-4 text-sm">
-          <div className="flex flex-wrap gap-2">
-            <span className="chip chip-ok">
-              <Check size={13} aria-hidden /> Medicine timing
-            </span>
-            <span className="chip">Warning signs</span>
-            <span className="chip">Next visit</span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-ink-500">
-            <BellRing size={14} aria-hidden className="text-signal" /> Nurse told only if still unclear
-          </span>
-        </div>
-      </div>
-    </figure>
-  );
-}
-
-// ---------- why it matters: facts, set as a list, not a metric grid ----------
-function WhyItMatters() {
-  return (
-    <section id="why" className="section bg-ink text-paper" aria-labelledby="why-h">
-      <div className="wrap grid gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20">
-        <div>
-          <h2 id="why-h" className="h2">Discharge is rushed. Understanding is rarely checked.</h2>
-          <p className="lede mt-6 !text-paper/75">
-            Instructions are given once, often in English, while the family is busy with bills and paperwork. People nod even when they haven’t
-            understood, and the person who will give the medicines at home may not have been in the room.
-          </p>
-          <p className="mt-8 text-paper/90 leading-relaxed max-w-[520px]">
-            Asking people to explain instructions back in their own words, called “teach-back”, reduced readmissions in{' '}
-            <strong className="font-medium text-paper">5 of 6 studies</strong> in a 2021 systematic review. SamjhaKya makes time for it at every discharge, and keeps asking at home.
-          </p>
-        </div>
-        <dl className="facts">
-          {FACTS.map((f) => (
-            <div key={f.src} className="fact">
-              <dt className="font-display font-medium text-[40px] sm:text-[52px] leading-none tracking-[-0.045em] tabular-nums text-signal-300">{f.n}</dt>
-              <dd>
-                <p className="text-[17px] sm:text-lg leading-relaxed">{f.text}</p>
-                <p className="mt-2 text-sm text-paper/55">{f.src}</p>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  );
-}
-
 // ---------- day 0 → day 30 ----------
+function jumpStop(i: number) {
+  const sec = document.querySelector<HTMLElement>('.journey');
+  if (!sec || window.innerWidth < 1024) return;
+  const st = ScrollTrigger.getAll().find((t) => t.trigger === sec);
+  if (!st) return;
+  const y = st.start + (st.end - st.start) * (i / (JOURNEY.length - 1));
+  const lenis = getLenis();
+  if (lenis) lenis.scrollTo(y, { duration: 1.1 }); else window.scrollTo({ top: y, behavior: 'smooth' });
+}
+
+function StopVisual({ kind }: { kind: NonNullable<Stop['visual']> }) {
+  if (kind === 'doses' || kind === 'track') {
+    const n = kind === 'doses' ? 4 : 28;
+    return (
+      <div className={`sv sv-${kind}`} aria-hidden>
+        {Array.from({ length: n }, (_, k) => <i key={k} className={kind === 'track' && (k === 9 || k === 17) ? 'is-miss' : k < (kind === 'doses' ? 2 : 22) ? 'is-on' : ''} style={{ transitionDelay: `${k * 25}ms` }} />)}
+        <span className="sv-cap">{kind === 'doses' ? '2 of 4 given today' : '2 missed doses · nurse sees them'}</span>
+      </div>
+    );
+  }
+  if (kind === 'call') return <div className="sv sv-call" aria-hidden><span className="eb2-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span><span className="sv-cap">Day-3 call · 02:14 · Hindi</span></div>;
+  if (kind === 'check') return <div className="sv sv-check" aria-hidden>{['Clopidogrel', 'Aspirin', 'Atorvastatin', 'Warning signs', 'Next visit'].map((k) => <span key={k}><Check size={11} />{k}</span>)}</div>;
+  if (kind === 'answer') return <div className="sv sv-check" aria-hidden><span className="!bg-ink !border-ink !text-paper">Owner: Dr. Rao</span><span>Spoken in Hindi</span><span><Check size={11} />Said back</span></div>;
+  return <div className="sv sv-line" aria-hidden><span className="sv-big">30</span><span className="sv-cap">days of an open line</span></div>;
+}
 function Journey() {
   return (
     <section id="journey" className="journey relative" data-day="0" aria-labelledby="journey-h">
       <div className="journey-pin lg:h-[100svh] lg:overflow-hidden flex flex-col">
-        <div className="wrap w-full pt-24 lg:pt-28 sticky top-0 lg:static z-10 bg-paper lg:bg-transparent pb-4 lg:pb-0">
+        <div className="wrap w-full pt-24 lg:pt-28 relative z-10 pb-6 lg:pb-0">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <h2 id="journey-h" className="h2 max-w-[560px]">
               Discharge is the start, not the end.
@@ -423,7 +284,7 @@ function Journey() {
           </div>
           <ol className="mt-3 hidden lg:flex justify-between text-[13px] text-ink-400" aria-hidden>
             {JOURNEY.map((s, i) => (
-              <li key={i} className="tick">
+              <li key={i} className="tick" onClick={() => jumpStop(i)}>
                 <span className="tabular-nums font-medium">Day {s.day}</span> {s.tick}
               </li>
             ))}
@@ -439,7 +300,8 @@ function Journey() {
                   </p>
                   <h3 className="mt-3 font-display text-[26px] sm:text-[30px] leading-[1.08] tracking-[-0.03em]">{s.title}</h3>
                 </div>
-                <div className="mt-8">
+                {s.visual && <StopVisual kind={s.visual} />}
+                <div className="mt-6">
                   {s.body && <p className={`text-[15px] leading-relaxed ${s.dark ? 'text-paper/80' : 'text-ink-700'}`}>{s.body}</p>}
                   {s.quote && (
                     <p lang="hi" className={`mt-3 ${s.dark ? 'text-lg leading-snug' : 'text-[15px] italic text-signal-ink'}`}>
@@ -461,132 +323,13 @@ function Journey() {
   );
 }
 
-// ---------- day 5: the conversation ----------
-function Conversation() {
-  return (
-    <section className="grid lg:grid-cols-2" aria-labelledby="voice-h">
-      <div className="section !pb-0 lg:!pb-32 px-5 sm:px-10 lg:pl-12 lg:pr-16 lg:max-w-[720px] lg:ml-auto lg:w-full">
-        <h2 id="voice-h" className="h2">Just talk. No forms, no reading.</h2>
-        <p className="lede mt-6">
-          At home, a family member presses one button and says what is wrong. Danger signs are checked first. Every other question gets an owner at the hospital, and closes only when the family explains the answer back.
-        </p>
-        <Link to="/story" className="link-arrow mt-10">
-          Watch one family’s day 5 at home <ArrowRight size={16} aria-hidden />
-        </Link>
-      </div>
-      <figure className="convo-panel" aria-label="Day 5 at home: Savitri asks about the dentist, the doctor answers, and she explains it back">
-        <ol className="relative space-y-6 max-w-[540px] w-full mx-auto">
-          <li className="max-w-[90%]">
-            <p className="who !text-paper/55">{STORY_PEOPLE.family}, day 5 at home</p>
-            <p lang="hi" className="bubble-dark">“{SAID.problem}”</p>
-          </li>
-          <li className="ml-auto max-w-[90%]">
-            <p className="who !text-paper/55 text-right">Her doctor</p>
-            <p lang="hi" className="bubble-light">“{SAMPLE_DOCTOR_ANSWER}”</p>
-          </li>
-          <li className="max-w-[90%]">
-            <p className="who !text-paper/55">SamjhaKya asks: “Toh ab aap kya karenge?”</p>
-            <p lang="hi" className="bubble-dark">“{SAID.right}”</p>
-          </li>
-        </ol>
-        <figcaption className="relative max-w-[540px] w-full mx-auto mt-8">
-          <span className="chip chip-solved">
-            <Check size={14} aria-hidden /> Solved: she explained it back
-          </span>
-        </figcaption>
-      </figure>
-    </section>
-  );
-}
-
-// ---------- the hospital's side ----------
-function ForHospitals() {
-  const queue = [
-    { level: 'Urgent', tone: 'bad', said: '“Saans phool rahi hai, raat se.”', who: 'Day 4 · Hindi', owner: 'Nurse Priya', due: 'Now', note: 'Danger sign. Family told to call 108.' },
-    { level: 'Today', tone: 'warn', said: '“Dentist ne daant nikalne ko kaha hai.”', who: 'Day 5 · Hindi', owner: 'Dr. Rao', due: '4 pm', note: 'Medicine question for the doctor.' },
-    { level: 'Routine', tone: 'calm', said: '“Tablets will finish on Friday.”', who: 'Day 9 · English', owner: 'Pharmacy', due: 'Tomorrow', note: 'Refill before supply runs out.' },
-  ] as const;
-  return (
-    <section id="hospital" className="section" aria-labelledby="hospital-h">
-      <div className="wrap">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
-          <h2 id="hospital-h" className="h2 max-w-[640px] reveal">The hospital stays in the loop.</h2>
-          <p className="lede reveal">Problems from home reach the nurse desk with an urgency, an owner and a due time. Nothing closes until the family has understood the answer.</p>
-        </div>
-        <div className="mt-14 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <figure className="reveal">
-            <div className="panel" aria-label="Sample nurse desk: open problems sorted by urgency">
-              <div className="panel-head">
-                <span className="font-medium">Open problems</span>
-                <span className="demo-tag bg-paper-200 text-ink-500">Sample</span>
-              </div>
-              <ul>
-                {queue.map((q) => (
-                  <li key={q.said} className="queue-row">
-                    <span className={`urgency urgency-${q.tone}`}>{q.level}</span>
-                    <div className="min-w-0">
-                      <p lang="hi" className="font-medium truncate">{q.said}</p>
-                      <p className="text-sm text-ink-500 truncate">{q.who} · {q.note}</p>
-                    </div>
-                    <div className="hidden sm:block text-right text-sm shrink-0">
-                      <p className="font-medium">{q.owner}</p>
-                      <p className="text-ink-500">Due {q.due}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <figcaption className="mt-5 max-w-[520px]">
-              <p className="font-medium">For nurses: one list, sorted by urgency.</p>
-              <p className="mt-1 text-ink-500 leading-relaxed">Every problem has an owner and a due time. Urgent ones move to the next person if nobody responds.</p>
-            </figcaption>
-          </figure>
-          <figure className="reveal">
-            <div className="panel" aria-label="Sample doctor review: an order read back before signing">
-              <div className="panel-head">
-                <span className="font-medium">Plan review · v2</span>
-                <span className="demo-tag bg-paper-200 text-ink-500">In development</span>
-              </div>
-              <div className="p-5 sm:p-6 grid gap-4">
-                <div>
-                  <p className="demo-label"><Mic size={12} aria-hidden /> Doctor says</p>
-                  <p className="bubble-family text-[15px]">“Atorvastatin 40, once at night, continue.”</p>
-                </div>
-                <div>
-                  <p className="demo-label">Read back</p>
-                  <p className="bubble-app text-[15px]">Atorvastatin 40 mg · 1 tablet · at night · continue until the doctor stops it. Correct?</p>
-                </div>
-                <div className="rounded-2xl border border-paper-300 p-4">
-                  <p className="demo-label !mb-1">What the family will hear</p>
-                  <p lang="hi" className="text-[15px]">“Yeh goli roz raat ko leni hai. Doctor bolein tabhi band karna.”</p>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm text-ink-500">Checked by nurse · awaiting signature</span>
-                  <span className="btn-primary !min-h-[38px] !px-4 !text-[14px] pointer-events-none">Sign with PIN</span>
-                </div>
-              </div>
-            </div>
-            <figcaption className="mt-5 max-w-[520px]">
-              <p className="font-medium">For doctors: speak the orders, hear them back.</p>
-              <p className="mt-1 text-ink-500 leading-relaxed">Preview the exact words the family will hear, then sign. Plans keep a version history and can be withdrawn.</p>
-            </figcaption>
-          </figure>
-        </div>
-        <p className="mt-14 max-w-[760px] text-ink-500 leading-relaxed reveal">
-          <span className="font-medium text-ink">Where AI helps, and where it doesn’t.</span> AI turns speech into text, reads medicine strips, raises urgency and drafts staff notes.
-          It never writes orders or medical advice, and never lowers urgency. When something is unclear, it stays silent and asks a person.
-        </p>
-      </div>
-    </section>
-  );
-}
-
 // ---------- three ways in ----------
 function TryIt() {
   return (
     <section id="try" className="section" aria-labelledby="try-h">
       <div className="wrap">
-        <h2 id="try-h" className="h2 max-w-[760px]">
+        <Triad />
+        <h2 id="try-h" className="h2 max-w-[760px] mt-16">
           See it from the family’s side.
         </h2>
         <p className="lede mt-6">
@@ -607,59 +350,42 @@ function TryIt() {
   );
 }
 
-// ---------- every screen ----------
-function SystemIndex() {
-  const preview = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<number | null>(null);
-  const move = useRef<{ x: (v: number) => void; y: (v: number) => void } | null>(null);
+function Triad() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [p, setP] = useState(prefersReducedMotion() ? 1 : 0);
   useLayoutEffect(() => {
-    if (!preview.current) return;
-    move.current = {
-      x: gsap.quickTo(preview.current, 'x', { duration: 0.5, ease: 'power3' }),
-      y: gsap.quickTo(preview.current, 'y', { duration: 0.5, ease: 'power3' }),
-    };
+    if (prefersReducedMotion() || !ref.current) return;
+    const st = ScrollTrigger.create({ trigger: ref.current, start: 'top 85%', end: 'center 45%', scrub: true, onUpdate: (s) => setP(s.progress) });
+    return () => st.kill();
   }, []);
-  const onMove = (e: ReactMouseEvent) => {
-    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    move.current?.x(e.clientX - box.left);
-    move.current?.y(e.clientY - box.top);
-  };
-  const active = hover === null ? null : TOOLS[hover];
+  const seg = (i: number) => Math.max(0, Math.min(1, p * 3 - i));
+  const nodes = [
+    { x: 120, y: 300, t: 'Family', s: 'hears it, says it back' },
+    { x: 400, y: 70, t: 'Patient', s: 'recovers at home' },
+    { x: 680, y: 300, t: 'Hospital', s: 'stays in the loop' },
+  ];
+  const paths = ['M120 300 Q 220 120 400 70', 'M400 70 Q 580 120 680 300', 'M680 300 Q 400 420 120 300'];
   return (
-    <section className="section !pt-8" aria-labelledby="system-h">
-      <div className="wrap">
-        <h2 id="system-h" className="h2">What you’ll use</h2>
-        <ul className="relative mt-12 border-t border-paper-300" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-          {TOOLS.map((t, i) => {
-            const inner = (
-              <>
-                <span className="flex-1 font-display text-[24px] sm:text-[34px] tracking-[-0.03em] leading-none tool-label">{t.label}</span>
-                
-                {t.external ? <ArrowUpRight size={20} aria-hidden className="tool-arrow" /> : <ArrowRight size={20} aria-hidden className="tool-arrow" />}
-              </>
-            );
-            const cls = 'tool-row group';
-            return (
-              <li key={t.label} onMouseEnter={() => setHover(i)}>
-                {t.external ? (
-                  <a href={t.to} className={cls}>
-                    {inner}
-                  </a>
-                ) : (
-                  <Link to={t.to} className={cls}>
-                    {inner}
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-          <div ref={preview} aria-hidden className={`tool-preview ${active ? 'is-on' : ''}`}>
-            <span className="text-[12px] font-medium text-signal-300">{active?.label}</span>
-            <span className="font-display text-[22px] leading-tight tracking-[-0.02em]">{active?.note}</span>
-          </div>
-        </ul>
-      </div>
-    </section>
+    <div ref={ref} className="triad" aria-hidden>
+      <svg viewBox="0 0 800 400" className="w-full h-auto overflow-visible">
+        {paths.map((d, i) => (
+          <g key={i}>
+            <path d={d} className="lm-rail" />
+            <path d={d} pathLength={1} className="lm-line" style={{ strokeDashoffset: 1 - seg(i), stroke: i === 2 ? '#CE5834' : undefined }} />
+            {p >= 1 && <circle r="4" className="lm-spark"><animateMotion dur={`${3 + i}s`} repeatCount="indefinite" path={d} /></circle>}
+          </g>
+        ))}
+        {nodes.map((n, i) => (
+          <g key={n.t} transform={`translate(${n.x} ${n.y})`} className={`lm-node ${p > i * 0.3 ? 'is-on' : ''}`}>
+            {p > i * 0.3 && <circle r="34" className="lm-halo" />}
+            <circle r="16" className="lm-dot" />
+            <text y="-30" textAnchor="middle" className="triad-t">{n.t}</text>
+            <text y="42" textAnchor="middle" className="lm-label">{n.s}</text>
+          </g>
+        ))}
+        <text x="400" y="255" textAnchor="middle" className="triad-q" style={{ opacity: p }}>Samjha kya?</text>
+      </svg>
+    </div>
   );
 }
 

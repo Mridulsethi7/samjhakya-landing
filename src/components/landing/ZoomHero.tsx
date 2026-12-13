@@ -3,7 +3,7 @@
 // shade so they always read. A thin gauge on the left names the scene you are in and jumps between them.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Mic } from 'lucide-react';
 import { gsap, getLenis, prefersReducedMotion, ScrollTrigger } from './motion';
 import { arrival, createZoomGl, ZOOM_FACTOR, type ZoomGl } from './zoomGl';
 
@@ -25,7 +25,9 @@ export const LEVELS: Level[] = [
 ];
 
 const IMAGE_ASPECT = 1.6;
-const HOLD = 0.9; // scroll after the last scene, for the question
+const HOLD = 2.7; // after the last scene: the question, the pull-back, and home
+// phases after the dive (in scene units, measured from the last scene)
+const Q_IN = 0.3, Q_OUT = 0.75, BACK_A = 0.8, BACK_B = 1.6, HOME_A = 1.45, HOME_B = 2.1;
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -82,13 +84,17 @@ export default function ZoomHero() {
     const knob = q('.z-gauge-knob');
     const shade = q('.z-shade');
     const hint = q('.z-hint');
+    const home = q('.z-home');
+    const back = q('.z-back');
     let lastActive = -1;
     let frame = 0;
     let pending = 0;
 
     const render = (progress: number) => {
       const raw = progress * (N - 1 + HOLD);
-      const p = Math.min(N - 1, raw);
+      const after = raw - (N - 1);
+      // the dive in, then the camera pulls back out of the tablet to the sheet and the phone beside it
+      const p = after <= 0 ? raw : N - 1 - smooth(BACK_A, BACK_B, after);
       if (glRef.current) glRef.current.draw(p, 0);
       else
         layers.forEach((layer, i) => {
@@ -114,16 +120,32 @@ export default function ZoomHero() {
         line.style.transform = `translate3d(0, ${(1 - inT) * 40 - outT * 40}px, 0)`;
         line.style.visibility = inT * (1 - outT) <= 0.001 ? 'hidden' : 'visible';
       });
-      const endT = smooth(N - 1 + 0.36, N - 1 + 0.62, raw);
+      const qIn = smooth(Q_IN - 0.18, Q_IN, after);
+      const qOut = smooth(Q_OUT - 0.12, Q_OUT, after);
       if (close) {
-        close.style.opacity = String(endT);
-        close.style.transform = `translate3d(0, ${(1 - endT) * 40}px, 0)`;
+        close.style.opacity = String(qIn * (1 - qOut));
+        close.style.transform = `translate3d(0, ${(1 - qIn) * 40 - qOut * 40}px, 0)`;
+        close.style.visibility = qIn * (1 - qOut) <= 0.001 ? 'hidden' : 'visible';
       }
-      // the shade deepens at the end, so the question owns the frame
-      if (shade) shade.style.setProperty('--deep', String(endT));
+      // the shade deepens for the question, then lifts as the camera pulls back
+      if (shade) shade.style.setProperty('--deep', String(qIn * (1 - smooth(Q_OUT, BACK_A + 0.3, after))));
+      const bIn = smooth(BACK_A + 0.05, BACK_A + 0.35, after);
+      const bOut = smooth(HOME_A - 0.15, HOME_A + 0.1, after);
+      if (back) {
+        back.style.opacity = String(bIn * (1 - bOut));
+        back.style.transform = `translate3d(0, ${(1 - bIn) * 40 - bOut * 40}px, 0)`;
+        back.style.visibility = bIn * (1 - bOut) <= 0.001 ? 'hidden' : 'visible';
+      }
+      // home: the phone on the sheet lifts out of the picture into the evening at home
+      const homeT = smooth(HOME_A, HOME_B, after);
+      if (home) {
+        home.style.opacity = String(smooth(HOME_A, HOME_A + 0.35, after));
+        home.style.visibility = homeT <= 0.001 ? 'hidden' : 'visible';
+        home.style.setProperty('--t', String(homeT));
+      }
       if (knob) knob.style.transform = `translate3d(0, ${progress * 100}%, 0)`;
 
-      const act = Math.min(N - 1, Math.round(p));
+      const act = after > HOME_A ? N : Math.min(N - 1, Math.round(p));
       if (act !== lastActive) {
         lastActive = act;
         setActive(act);
@@ -158,7 +180,8 @@ export default function ZoomHero() {
     if (!el) return 0;
     const top = el.getBoundingClientRect().top + window.scrollY;
     const span = el.offsetHeight - window.innerHeight;
-    return top + span * ((i + (i === 0 ? 0.4 : 0.02)) / (N - 1 + HOLD));
+    const at = i === N ? N - 1 + HOME_B + 0.1 : i + (i === 0 ? 0.4 : 0.02);
+    return top + span * (at / (N - 1 + HOLD));
   };
   const skip = () => {
     const el = root.current;
@@ -168,7 +191,7 @@ export default function ZoomHero() {
   if (reduced) return <ReducedHero />;
 
   return (
-    <section ref={root} id="top" className="zoom relative" style={{ height: `${(N + HOLD) * 115}vh` }} data-dark="true" aria-label="SamjhaKya: from the hospital ward to one tablet">
+    <section ref={root} id="top" className="zoom relative" style={{ height: `${(N + HOLD) * 115}vh` }} data-dark="true" aria-label="SamjhaKya: from the hospital ward to one tablet, and back home">
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-ink">
         <div className="z-stage absolute inset-0 overflow-hidden will-change-transform" aria-hidden>
           <canvas ref={canvas} className={`absolute inset-0 h-full w-full ${glReady === false ? 'hidden' : ''}`} />
@@ -186,7 +209,7 @@ export default function ZoomHero() {
           <div className="z-shade absolute inset-0" />
         </div>
         <p className="sr-only">
-          {LEVELS.map((l) => `${l.name}: ${l.alt}. ${l.big} ${l.small}`).join(' ')} So before anyone goes home, we ask one simple question: Samjha kya? Did you understand?
+          {LEVELS.map((l) => `${l.name}: ${l.alt}. ${l.big} ${l.small}`).join(' ')} So before anyone goes home, we ask one simple question: Samjha kya? Did you understand? Then, at home: SamjhaKya stays on the family’s phone for 30 days, with each day’s doses and one button to say what is wrong.
         </p>
 
         {/* the gauge: which scene you are in; each name jumps there */}
@@ -195,10 +218,10 @@ export default function ZoomHero() {
             <span className="z-gauge-knob" />
           </div>
           <ol>
-            {LEVELS.map((l, i) => (
-              <li key={l.src}>
+            {[...LEVELS.map((l) => l.name), 'At home'].map((name, i) => (
+              <li key={name}>
                 <button type="button" onClick={() => scrollToY(levelY(i))} aria-current={active === i ? 'step' : undefined} className="z-gauge-item">
-                  <span className="font-mono">[ {i + 1} ]</span> {l.name}
+                  <span className="font-mono">[ {i + 1} ]</span> {name}
                 </button>
               </li>
             ))}
@@ -207,8 +230,8 @@ export default function ZoomHero() {
 
         <div className="z-ui relative z-10 h-full max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-12 md:pl-[220px] lg:pl-[240px] pt-24 pb-8 sm:pb-10 flex flex-col justify-end">
           <div className="relative min-h-[340px] sm:min-h-[320px] max-w-[980px]">
-            <div className="z-offer absolute inset-x-0 bottom-0">
-              <h1 className="font-display font-medium text-[44px] sm:text-[72px] lg:text-[92px] leading-[0.94] tracking-[-0.035em] text-balance overflow-hidden">
+            <div className="z-offer absolute inset-x-0 bottom-0 max-w-[720px]">
+              <h1 className="font-display font-medium text-[44px] sm:text-[68px] lg:text-[84px] leading-[0.94] tracking-[-0.035em] text-balance overflow-hidden">
                 <span className="z-enter block">Leaving hospital</span>
                 <span className="z-enter block">shouldn’t mean leaving confused.</span>
               </h1>
@@ -230,6 +253,10 @@ export default function ZoomHero() {
                 <span className="block mt-3 text-[24px] sm:text-[34px] lg:text-[40px] leading-[1.08] text-paper/80 max-w-[820px]">{l.small}</span>
               </p>
             ))}
+            <p className="z-back absolute inset-x-0 bottom-0 opacity-0 font-display font-medium tracking-[-0.03em] text-balance" aria-hidden>
+              <span className="block text-[40px] sm:text-[64px] lg:text-[80px] leading-[0.95]">Then everyone goes home.</span>
+              <span className="block mt-3 text-[24px] sm:text-[34px] lg:text-[40px] leading-[1.08] text-paper/80 max-w-[820px]">With the strip, the sheet, and a phone that keeps listening.</span>
+            </p>
             <p className="z-close absolute inset-x-0 bottom-0 opacity-0 font-display font-medium" aria-hidden>
               <span className="block text-[24px] sm:text-[34px] lg:text-[40px] leading-[1.1] tracking-[-0.03em] text-paper/80">So before anyone goes home, we ask one thing:</span>
               <span className="block mt-2 text-[72px] sm:text-[120px] lg:text-[164px] leading-[0.88] tracking-[-0.045em]">
@@ -247,8 +274,66 @@ export default function ZoomHero() {
             </button>
           </div>
         </div>
+        <HomeScene />
       </div>
     </section>
+  );
+}
+
+/** The ending: evening at home, day 3. The phone from the sheet, now in the family's hand. Sample data. */
+function HomeScene({ still = false }: { still?: boolean }) {
+  return (
+    <div className={still ? 'z-home is-still' : 'z-home'} style={still ? undefined : { visibility: 'hidden', opacity: 0 }}>
+      <div className="z-home-glow" aria-hidden />
+      <div className="z-home-inner max-w-[1440px] mx-auto h-full px-5 sm:px-10 lg:px-12 grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] items-center gap-8 lg:gap-16 pt-24 pb-10">
+        <div className="z-home-words">
+          <p className="label !text-ink-500">[ 5 ] At home · Day 3, evening</p>
+          <h2 className="mt-5 font-display font-medium text-[40px] sm:text-[64px] lg:text-[84px] leading-[0.94] tracking-[-0.035em] text-balance">
+            Back home, the questions begin.
+          </h2>
+          <p className="mt-5 max-w-[480px] text-[18px] sm:text-[20px] leading-[1.45] text-ink-700">
+            SamjhaKya stays on the family’s phone for 30 days: each day’s doses, a call on day 3 and day 7, and one button to say what is wrong.
+          </p>
+          <a href="#solution" className="pill-dark mt-8">
+            See how it works <ArrowDown size={16} aria-hidden />
+          </a>
+        </div>
+        <div className="z-home-phone-wrap">
+          <figure className="z-phone" aria-label="Sample family app on day 3: one dose given, one due tonight, and a voice button">
+            <div className="z-phone-notch" aria-hidden />
+            <div className="flex items-center justify-between">
+              <p className="text-[13px] text-ink-500">Day 3 of 30 · Ramesh K.</p>
+              <span className="demo-tag bg-paper-200 text-ink-500">Sample</span>
+            </div>
+            <p className="mt-4 font-display font-medium text-[26px] leading-[1.05] tracking-[-0.03em]">Tonight’s medicines</p>
+            <ul className="mt-4 grid gap-2.5">
+              <li className="z-dose">
+                <span>
+                  <span className="block font-medium">Clopidogrel 75 mg</span>
+                  <span className="block text-[13px] text-ink-500">After breakfast · never stop unless the doctor says</span>
+                </span>
+                <span className="demo-tag ok"><Check size={12} aria-hidden /> Given</span>
+              </li>
+              <li className="z-dose">
+                <span>
+                  <span className="block font-medium">Atorvastatin 80 mg</span>
+                  <span className="block text-[13px] text-ink-500">Once at night</span>
+                </span>
+                <span className="demo-tag bg-signal-50 text-signal-ink">Due 9 pm</span>
+              </li>
+            </ul>
+            <div className="z-ask">
+              <span className="z-ask-mic" aria-hidden><Mic size={20} /></span>
+              <span>
+                <span lang="hi" className="block font-medium text-[17px]">Kya pareshani hai?</span>
+                <span className="block text-[13px] text-paper/70">Press and speak. Hindi, Kannada or English.</span>
+              </span>
+            </div>
+            <p className="mt-3 text-[12.5px] text-ink-500">Next visit · Day 7, OPD 3</p>
+          </figure>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -285,6 +370,7 @@ function ReducedHero() {
           Samjha <span className="text-signal-ink">kya?</span>
         </p>
       </div>
+      <div className="relative mt-16"><HomeScene still /></div>
     </section>
   );
 }

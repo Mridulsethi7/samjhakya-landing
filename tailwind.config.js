@@ -3,6 +3,8 @@ import defaultColors from 'tailwindcss/colors';
 /** @type {import('tailwindcss').Config} */
 // Until-style design language (see Figma blueprint): warm paper, ink actions, signal orange accent.
 export default {
+  // hover styles only on devices that really hover (no sticky hovers after a tap)
+  future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {

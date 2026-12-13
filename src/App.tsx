@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import NurseDashboard, { PatientsPage } from './pages/NurseDashboard';
 import StartPage from './pages/StartPage';
@@ -17,12 +17,14 @@ import { MicDeniedPage, NotFoundPage, UnsupportedPage } from './pages/InfoPages'
 
 export default function App() {
   const location = useLocation();
-  // The first paint has no curtain (the landing page has its own loader); every route change after it does.
-  const first = useRef(true);
-  const curtain = !first.current;
+  // The curtain is an authored moment for leaving the landing page only. Moving between app screens
+  // (which nurses do dozens of times a shift) gets a quick 200 ms settle instead.
+  const prev = useRef<string | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const curtain = useMemo(() => prev.current === '/' && location.pathname !== '/', [location.pathname]);
   useEffect(() => {
-    first.current = false;
-  }, []);
+    prev.current = location.pathname;
+  }, [location.pathname]);
 
   useEffect(() => {
     // jump, don't glide: the curtain covers the move
@@ -32,7 +34,7 @@ export default function App() {
   return (
     <>
     {curtain && <div key={`curtain-${location.pathname}`} className="page-curtain" aria-hidden />}
-    <div key={location.pathname} className="min-h-full animate-page">
+    <div key={location.pathname} className={`min-h-full ${curtain ? 'animate-page-landing' : 'animate-page'}`}>
       <Routes location={location}>
         <Route path="/" element={<StartPage />} />
         <Route path="/nurse" element={<NurseDashboard />} />

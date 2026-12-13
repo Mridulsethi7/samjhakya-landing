@@ -1,30 +1,35 @@
-// The opening scroll: a Powers-of-Ten dive (after Until Labs' homepage) from the ward door, to the
-// bedside, to the family's hands, to one pill, to inside the stent it protects. Each layer is a full
-// picture whose centre is the next scene, so the camera only ever zooms into the centre.
-// Swap the pictures in /public/zoom for real photos with the same names and framing.
-import { useLayoutEffect, useRef } from 'react';
-import { gsap, prefersReducedMotion } from './motion';
+// The opening: what SamjhaKya is and the two ways in, on the first screen; then a Powers-of-Ten dive
+// from the ward door, to the bedside, to the family's hands, to one pill, to inside the stent it
+// protects. One WebGL canvas draws the dive (zoomGl.ts); text and controls are plain DOM on top.
+// Navigation inside the dive: a scale rail (click a scale to jump there) and "Skip the story".
+// Swap the pictures in /public/zoom for photographs with the same names and centred framing.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowRight } from 'lucide-react';
+import { gsap, getLenis, prefersReducedMotion, ScrollTrigger } from './motion';
+import { arrival, createZoomGl, ZOOM_FACTOR, type ZoomGl } from './zoomGl';
 
 interface Level {
   src: string;
   alt: string;
-  /** size of the field of view, as a power of ten in metres */
+  /** field of view as a power of ten, in metres */
   exp: number;
   place: string;
+  short: string;
   line: string;
   dark?: boolean;
 }
 
 export const LEVELS: Level[] = [
-  { src: '/zoom/01-ward.webp', alt: 'A hospital corridor with two people at a bright doorway', exp: 1, place: 'Ward 4B · discharge day', line: 'What looks like a goodbye at the ward door,' },
-  { src: '/zoom/02-bedside.webp', alt: 'A patient in bed while a family member holds a strip of tablets', exp: 0, place: 'The bedside', line: 'is a handover of every pill, every dose, every warning sign,' },
-  { src: '/zoom/03-hands.webp', alt: 'Two hands holding a blister strip of tablets', exp: -1, place: 'Savitri’s hands', line: 'to someone who was never at the bedside.' },
-  { src: '/zoom/04-pill.webp', alt: 'A single tablet marked 75', exp: -2, place: 'Clopidogrel 75 mg', line: 'Stop this one too early after a stent,' },
-  { src: '/zoom/05-stent.webp', alt: 'Red blood cells and platelets inside a stent', exp: -5, place: 'Inside the stent', line: 'and blood can clot inside it again.', dark: true },
+  { src: '/zoom/01-ward.webp', alt: 'A sunlit cardiac ward; a family sits beside a patient while a nurse explains the discharge', exp: 1, place: 'Ward 4B, discharge day', short: 'Ward', line: 'What looks like a goodbye at the ward door' },
+  { src: '/zoom/02-bedside.webp', alt: 'A bedside cabinet beside a vacated bed, holding the discharge sheet, a pill strip, a phone and a glass of water', exp: 0, place: 'The bedside', short: 'Bedside', line: 'is a handover of every pill, every dose, every warning sign' },
+  { src: '/zoom/03-strip.webp', alt: 'A blister strip on the discharge sheet, next to a phone showing a SamjhaKya dose reminder', exp: -1, place: 'The discharge sheet', short: 'Strip', line: 'to someone who was never at the bedside.' },
+  { src: '/zoom/04-pill.webp', alt: 'A round coral tablet with a score line, sealed in its blister', exp: -2, place: 'Clopidogrel 75 mg', short: 'Pill', line: 'Stop this one too early after a stent,' },
+  { src: '/zoom/05-stent.webp', alt: 'A cut-away artery: a metal stent lines the wall while red blood cells flow through it', exp: -5, place: 'Inside the stent', short: 'Stent', line: 'and blood can clot inside it again.', dark: true },
 ];
 
-const Z = 5; // each layer fills 1/Z of the previous one when it first appears
-const HOLD = 0.7; // extra scroll after the last layer, for the closing line
+const IMAGE_ASPECT = 1.6;
+const HOLD = 0.75; // scroll after the last scale, for the closing line
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -40,185 +45,321 @@ export function formatScale(exp: number): string {
   return `${(m * 1e6).toFixed(m >= 1e-5 ? 0 : 1)} µm`;
 }
 
-export default function ZoomHero({ ready }: { ready: boolean }) {
-  const root = useRef<HTMLElement>(null);
-  const reduced = typeof window !== 'undefined' && prefersReducedMotion();
+function scrollToY(y: number) {
+  const lenis = getLenis();
+  if (lenis) lenis.scrollTo(y, { duration: 1.4, easing: (t: number) => 1 - Math.pow(1 - t, 4) });
+  else window.scrollTo({ top: y, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+}
 
+export default function ZoomHero() {
+  const root = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [reduced] = useState(() => typeof window !== 'undefined' && prefersReducedMotion());
+  const [glReady, setGlReady] = useState<boolean | null>(null); // null: loading, false: fallback
+  const glRef = useRef<ZoomGl | null>(null);
+  const redraw = useRef<() => void>(() => {});
+  const [active, setActive] = useState(0);
+  const N = LEVELS.length;
+
+  // ---- WebGL renderer
+  useEffect(() => {
+    if (reduced || !canvas.current) return;
+    let cancelled = false;
+    createZoomGl(canvas.current, LEVELS.map((l) => l.src), IMAGE_ASPECT).then((gl) => {
+      if (cancelled) return gl?.destroy();
+      glRef.current = gl;
+      setGlReady(!!gl);
+      redraw.current(); // textures arrive after the first scroll frame: paint now, not on the next scroll
+    });
+    const onResize = () => {
+      glRef.current?.resize();
+      redraw.current();
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('resize', onResize);
+      glRef.current?.destroy();
+      glRef.current = null;
+    };
+  }, [reduced]);
+
+  // ---- scroll → picture, text and controls
   useLayoutEffect(() => {
-    if (!ready || reduced || !root.current) return;
+    if (reduced || glReady === null || !root.current) return;
     const el = root.current;
-    const layers = Array.from(el.querySelectorAll<HTMLElement>('.zl'));
-    const lines = Array.from(el.querySelectorAll<HTMLElement>('.zline'));
-    const readout = el.querySelector<HTMLElement>('.z-readout');
-    const place = el.querySelector<HTMLElement>('.z-place');
-    const close = el.querySelector<HTMLElement>('.z-close');
-    const cue = el.querySelector<HTMLElement>('.z-cue');
-    const bar = el.querySelector<HTMLElement>('.z-bar');
-    const N = LEVELS.length;
+    const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s);
+    const qa = (s: string) => Array.from(el.querySelectorAll<HTMLElement>(s));
+    const layers = qa('.zl'); // DOM fallback pictures (only when WebGL is unavailable)
+    const lines = qa('.zline');
+    const offer = q('.z-offer');
+    const readout = q('.z-readout');
+    const readoutBox = q('.z-readout-box');
+    const place = q('.z-place');
+    const close = q('.z-close');
+    const bar = q('.z-bar');
+    const scrims = { light: q('.z-scrim-light'), dark: q('.z-scrim-dark') };
+    let lastDark = -1;
+    let lastActive = -1;
     let lastPlace = -1;
-    let lastDark = false;
+    let frame = 0;
+    let pending = 0;
 
     const render = (progress: number) => {
-      const p = Math.min(N - 1, progress * (N - 1 + HOLD));
-      layers.forEach((layer, i) => {
-        const s = Math.pow(Z, p - i);
-        // a layer arrives as a soft-edged window in the centre of the one before, then fills the frame
-        const arrive = i === 0 ? 1 : smooth(i - 0.92, i - 0.2, p);
-        const r = i === 0 ? 150 : 18 + 132 * smooth(i - 0.95, i - 0.05, p);
-        const gone = i < N - 1 && p >= i + 1; // fully covered by the next layer
-        layer.style.visibility = arrive <= 0 || gone ? 'hidden' : 'visible';
-        layer.style.opacity = String(arrive);
-        layer.style.transform = `scale(${s})`;
-        const mask = r >= 149 ? 'none' : `radial-gradient(ellipse 50% 50% at 50% 50%, #000 ${r * 0.45}%, transparent ${r * 0.62}%)`;
-        layer.style.maskImage = mask;
-        layer.style.webkitMaskImage = mask;
-      });
-      // the readout runs continuously on a log scale between levels
+      const raw = progress * (N - 1 + HOLD);
+      const p = Math.min(N - 1, raw);
+
+      // picture
       const k = Math.floor(p);
-      const f = p - k;
-      const exp = k >= N - 1 ? LEVELS[N - 1].exp : LEVELS[k].exp + (LEVELS[k + 1].exp - LEVELS[k].exp) * f;
+      const dark = LEVELS[N - 1].dark && p > N - 1.15 ? 1 : 0;
+      if (glRef.current) glRef.current.draw(p, dark);
+      else
+        layers.forEach((layer, i) => {
+          const a = arrival(i, p);
+          const gone = i < N - 1 && p >= i + 1;
+          layer.style.visibility = a <= 0 || gone ? 'hidden' : 'visible';
+          layer.style.opacity = String(a);
+          layer.style.transform = `scale(${Math.pow(ZOOM_FACTOR, p - i)})`;
+        });
+
+      // first screen: the offer leaves as the story starts
+      const offerOut = smooth(0.02, 0.32, raw);
+      if (offer) {
+        offer.style.opacity = String(1 - offerOut);
+        offer.style.transform = `translate3d(0, ${-offerOut * 40}px, 0)`;
+        offer.style.visibility = offerOut >= 1 ? 'hidden' : 'visible';
+      }
+
+      // the readout: small while the offer leads, full size once the story does
+      const grow = smooth(0.15, 0.5, raw);
+      if (readoutBox) readoutBox.style.transform = `scale(${0.38 + 0.62 * grow})`;
+      const exp = k >= N - 1 ? LEVELS[N - 1].exp : LEVELS[k].exp + (LEVELS[k + 1].exp - LEVELS[k].exp) * (p - k);
       if (readout) readout.textContent = formatScale(exp);
+
+      // one line per scale, read in the same spot
+      lines.forEach((line, i) => {
+        const inT = i === 0 ? smooth(0.3, 0.55, raw) : smooth(i - 0.42, i - 0.12, raw);
+        const outT = i === N - 1 ? smooth(N - 1 + HOLD * 0.1, N - 1 + HOLD * 0.35, raw) : smooth(i + 0.32, i + 0.58, raw);
+        const o = inT * (1 - outT);
+        line.style.opacity = String(o);
+        line.style.transform = `translate3d(0, ${(1 - inT) * 28 - outT * 28}px, 0)`;
+      });
+      const endT = smooth(N - 1 + HOLD * 0.4, N - 1 + HOLD * 0.8, raw);
+      if (close) {
+        close.style.opacity = String(endT);
+        close.style.transform = `translate3d(0, ${(1 - endT) * 32}px, 0)`;
+      }
+      if (bar) bar.style.transform = `scaleX(${progress})`;
+
+      // text colour and scrim follow the picture actually filling the frame
+      if (dark !== lastDark) {
+        lastDark = dark;
+        el.dataset.dark = dark ? 'true' : 'false';
+        if (scrims.light) scrims.light.style.opacity = dark ? '0' : '1';
+        if (scrims.dark) scrims.dark.style.opacity = dark ? '1' : '0';
+      }
       const nearest = Math.min(N - 1, Math.round(p));
       if (nearest !== lastPlace && place) {
         lastPlace = nearest;
         place.textContent = LEVELS[nearest].place;
       }
-      // text colour follows the picture actually filling the frame, not the nearest level
-      const covering = layers.reduce((top, _l, i) => (smooth(i - 0.92, i - 0.2, p) > 0.85 || i === 0 ? i : top), 0);
-      const dark = !!LEVELS[covering].dark && p > covering - 0.12;
-      if (dark !== lastDark) {
-        lastDark = dark;
-        el.dataset.dark = dark ? 'true' : 'false';
+      const act = raw < 0.15 ? -1 : nearest;
+      if (act !== lastActive) {
+        lastActive = act;
+        setActive(act);
       }
-      lines.forEach((line, i) => {
-        // each line is lit while its layer fills the frame
-        const o = i === 0 ? 1 - smooth(0.35, 0.6, p) : smooth(i - 0.45, i - 0.15, p) * (i === N - 1 ? 1 : 1 - smooth(i + 0.35, i + 0.6, p));
-        line.style.opacity = String(o);
-        line.style.transform = `translateY(${(1 - o) * 24}px)`;
-      });
-      const raw = progress * (N - 1 + HOLD);
-      const outT = smooth(N - 1 + HOLD * 0.1, N - 1 + HOLD * 0.35, raw); // last line leaves first
-      const endT = smooth(N - 1 + HOLD * 0.4, N - 1 + HOLD * 0.8, raw); // then "Samjha kya?" arrives
-      if (close) {
-        close.style.opacity = String(endT);
-        close.style.transform = `translateY(${(1 - endT) * 30}px)`;
-      }
-      if (lines[N - 1]) lines[N - 1].style.opacity = String(Math.min(Number(lines[N - 1].style.opacity), 1 - outT));
-      if (cue) cue.style.opacity = String(1 - smooth(0, 0.08, progress));
-      if (bar) bar.style.transform = `scaleX(${progress})`;
     };
 
-    render(0);
-    const ctx = gsap.context(() => {
-      gsap.from('.z-intro', { yPercent: 110, duration: 1.1, ease: 'power3.out', stagger: 0.08 });
-      gsap.fromTo('.zl-0', { scale: 1.12 }, { scale: 1, duration: 2.2, ease: 'power3.out', clearProps: 'transform', onComplete: () => render(0) });
-      gsap.to({}, {
-        scrollTrigger: {
-          trigger: el,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.8,
-          onUpdate: (self) => render(self.progress),
-        },
-      });
-    }, el);
-    return () => ctx.revert();
-  }, [ready, reduced]);
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: (self) => {
+        pending = self.progress;
+        if (!frame) frame = requestAnimationFrame(() => { frame = 0; render(pending); });
+      },
+    });
+    render(st.progress);
+    redraw.current = () => render(st.progress);
 
-  if (reduced) {
-    // No motion: the five scales as a simple sequence of pictures with their lines.
-    return (
-      <section className="relative pt-24 sm:pt-28 pb-10" data-day="0" aria-label="From the ward door to inside the stent">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-12 grid gap-10">
-          {LEVELS.map((l) => (
-            <figure key={l.src} className="grid gap-4 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-              <img src={l.src} alt={l.alt} className="w-full aspect-[16/10] object-cover rounded-2xl" />
-              <figcaption>
-                <p className="font-mono text-xs uppercase tracking-[0.06em] text-ink-500">
-                  {formatScale(l.exp)} · {l.place}
-                </p>
-                <p className="mt-3 font-display text-[32px] sm:text-[44px] leading-[1.06] tracking-[-0.035em]">{l.line}</p>
-              </figcaption>
-            </figure>
-          ))}
-          <p className="font-display text-[40px] sm:text-[64px] leading-none tracking-[-0.04em]">
-            So we ask, out loud: <span className="text-signal-ink">Samjha kya?</span>
-          </p>
-        </div>
-      </section>
-    );
-  }
+    // the hero enters once, on load
+    const ctx = gsap.context(() => {
+      gsap.from('.z-enter', { y: 24, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: { each: 0.07, ease: 'power2.in' }, delay: 0.1, clearProps: 'transform,opacity' });
+      gsap.from('.z-stage', { scale: 1.06, opacity: 0, duration: 1.4, ease: 'expo.out', clearProps: 'transform,opacity' });
+    }, el);
+    return () => {
+      cancelAnimationFrame(frame);
+      st.kill();
+      ctx.revert();
+    };
+  }, [reduced, glReady, N]);
+
+  // ---- navigation within the dive
+  const levelY = (i: number) => {
+    const el = root.current;
+    if (!el) return 0;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const span = el.offsetHeight - window.innerHeight;
+    return top + span * ((i + 0.02) / (N - 1 + HOLD));
+  };
+  const skip = () => {
+    const el = root.current;
+    if (el) scrollToY(el.getBoundingClientRect().top + window.scrollY + el.offsetHeight);
+  };
+
+  if (reduced) return <ReducedHero />;
 
   return (
-    <section ref={root} className="zoom relative" style={{ height: `${(LEVELS.length + HOLD) * 115}vh` }} data-day="0" data-dark="false" aria-label="From the ward door to inside the stent">
-      <div className="sticky top-0 h-[100svh] overflow-hidden bg-ink">
-        {/* the five nested pictures */}
-        <div className="absolute inset-0" aria-hidden>
-          {LEVELS.map((l, i) => (
-            <img
-              key={l.src}
-              src={l.src}
-              alt=""
-              draggable={false}
-              decoding="async"
-              fetchPriority={i < 2 ? 'high' : 'auto'}
-              className={`zl zl-${i} absolute inset-0 h-full w-full object-cover will-change-transform`}
-              style={{ zIndex: i, visibility: i === 0 ? 'visible' : 'hidden', transformOrigin: '50% 50%' }}
-            />
-          ))}
-          <div className="z-grain absolute inset-0 z-10" />
-          <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/10 via-transparent to-black/25" />
+    <section
+      ref={root}
+      id="top"
+      className="zoom relative"
+      style={{ height: `${(N + HOLD) * 110}vh` }}
+      data-day="0"
+      data-dark="false"
+      aria-label="SamjhaKya: from the ward door to inside the stent"
+    >
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-[#a8957f]">
+        {/* the picture */}
+        <div className="z-stage absolute inset-0" aria-hidden>
+          <canvas ref={canvas} className={`absolute inset-0 h-full w-full ${glReady === false ? 'hidden' : ''}`} />
+          {glReady === false &&
+            LEVELS.map((l, i) => (
+              <img
+                key={l.src}
+                src={l.src}
+                alt=""
+                className="zl absolute inset-0 h-full w-full object-cover"
+                style={{ zIndex: i, visibility: i === 0 ? 'visible' : 'hidden', transformOrigin: '50% 50%' }}
+              />
+            ))}
+          {glReady === null && <img src={LEVELS[0].src} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+          <div className="z-scrim-light absolute inset-0 transition-opacity duration-500" />
+          <div className="z-scrim-dark absolute inset-0 opacity-0 transition-opacity duration-500" />
         </div>
-        <ul className="sr-only">
-          {LEVELS.map((l) => (
-            <li key={l.src}>
-              {formatScale(l.exp)}, {l.place}: {l.alt}. {l.line}
-            </li>
-          ))}
-        </ul>
+        <p className="sr-only">
+          A dive through five scales:{' '}
+          {LEVELS.map((l) => `${formatScale(l.exp)}, ${l.place}: ${l.alt}. ${l.line}`).join(' ')} So before the family leaves, we ask: Samjha kya?
+        </p>
 
-        {/* overlay: readout top-left, the line of the moment, the cue */}
-        <div className="z-ui relative z-20 h-full max-w-[1440px] mx-auto px-5 sm:px-12 pt-24 sm:pt-28 pb-8 flex flex-col">
-          <div className="shrink-0 overflow-hidden">
-            <span className="z-intro inline-block font-mono text-[11px] sm:text-xs uppercase tracking-[0.06em] z-dim">
-              [ Field of view · <span className="z-place">{LEVELS[0].place}</span> ]
-            </span>
-          </div>
-          <div className="shrink-0 overflow-hidden mt-2">
-            <p className="z-intro z-readout font-mono text-[18vw] sm:text-[12vw] lg:text-[148px] leading-[0.9] tracking-[-0.05em] tabular-nums" aria-hidden>
-              {formatScale(LEVELS[0].exp)}
+        <div className="z-ui relative z-10 h-full max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-12 pt-20 sm:pt-24 pb-6 sm:pb-8 flex flex-col">
+          {/* readout: the measurement that drives the dive */}
+          <div aria-hidden>
+            <p className="z-enter font-mono text-[12px] sm:text-[13px] tracking-[0.02em] z-soft">
+              Field of view · <span className="z-place">{LEVELS[0].place}</span>
             </p>
+            <div className="z-readout-box mt-1 origin-top-left will-change-transform" style={{ transform: 'scale(0.38)' }}>
+              <p className="z-enter z-readout font-mono font-medium text-[22vw] sm:text-[15vw] lg:text-[160px] leading-[0.86] tracking-[-0.05em] tabular-nums">
+                {formatScale(LEVELS[0].exp)}
+              </p>
+            </div>
           </div>
 
-          <div className="relative flex-1" aria-hidden>
+          <div className="relative flex-1" />
+
+          {/* the stage for words: the offer first, then one line per scale, then the question */}
+          <div className="relative min-h-[300px] sm:min-h-[280px] lg:max-w-[760px]">
+            <div className="z-offer absolute inset-x-0 bottom-0">
+              <h1 className="z-enter font-display text-[40px] sm:text-[56px] lg:text-[68px] leading-[1.0] tracking-[-0.04em] text-balance">
+                Voice teach-back for families taking a heart patient home.
+              </h1>
+              <p className="z-enter mt-5 max-w-[560px] text-[17px] sm:text-lg leading-relaxed z-soft">
+                Before discharge, the person who will give the medicines explains the plan back out loud, in Hindi, Kannada or English. SamjhaKya
+                checks every answer and alerts the nurse when a critical one is still wrong.
+              </p>
+              <div className="z-enter mt-7 flex flex-col sm:flex-row gap-3">
+                <Link to="/session/ramesh" className="btn-primary !min-h-[48px] !px-6 !text-[15px]">
+                  Try the bedside check <ArrowRight size={16} aria-hidden />
+                </Link>
+                <Link to="/nurse" className="btn-secondary z-btn-on-picture !min-h-[48px] !px-6 !text-[15px]">
+                  Open the nurse desk
+                </Link>
+              </div>
+            </div>
             {LEVELS.map((l) => (
               <p
                 key={l.src}
-                className="zline absolute inset-x-0 bottom-[12%] lg:bottom-auto lg:top-[30%] lg:left-[48%] max-w-[680px] font-display text-[34px] sm:text-[48px] lg:text-[56px] leading-[1.05] tracking-[-0.035em] opacity-0"
+                aria-hidden
+                className="zline absolute inset-x-0 bottom-0 font-display text-[36px] sm:text-[52px] lg:text-[64px] leading-[1.02] tracking-[-0.04em] text-balance opacity-0"
               >
                 {l.line}
               </p>
             ))}
-            <p className="z-close absolute inset-x-0 bottom-[12%] lg:bottom-auto lg:top-[26%] lg:left-[48%] max-w-[700px] opacity-0">
-              <span className="block font-mono text-xs uppercase tracking-[0.06em] z-dim mb-4">So before the family leaves, we ask</span>
-              <span className="block font-display text-[56px] sm:text-[88px] lg:text-[112px] leading-[0.92] tracking-[-0.05em]">
+            <p className="z-close absolute inset-x-0 bottom-0 opacity-0" aria-hidden>
+              <span className="block text-lg z-soft mb-3">So before the family leaves, we ask:</span>
+              <span className="block font-display text-[64px] sm:text-[96px] lg:text-[124px] leading-[0.9] tracking-[-0.05em]">
                 Samjha <span className="text-signal">kya?</span>
               </span>
             </p>
           </div>
 
-          <div className="shrink-0">
-            <div className="h-px relative overflow-hidden mb-3">
-              <div className="absolute inset-0 opacity-20" style={{ background: 'currentColor' }} />
-              <div className="z-bar absolute inset-0 bg-signal origin-left scale-x-0" />
+          {/* progress + skip */}
+          <div className="mt-6 sm:mt-8 flex items-center gap-4">
+            <div className="relative h-px flex-1 overflow-hidden" aria-hidden>
+              <div className="absolute inset-0 z-track" />
+              <div className="z-bar absolute inset-0 bg-signal origin-left" style={{ transform: 'scaleX(0)' }} />
             </div>
-            <div className="flex items-end justify-between gap-4 font-mono text-[11px] sm:text-xs uppercase tracking-[0.06em] z-dim">
-              <span className="hidden sm:inline"><span className="normal-case">10 m → 10 µm</span> · Powers of ten</span>
-              <span className="z-cue">[ Scroll to discover ]</span>
-              <span className="hidden sm:inline">Voice teach-back · Hindi · Kannada · English</span>
-            </div>
+            <button type="button" onClick={skip} className="z-skip">
+              Skip the story <ArrowDown size={14} aria-hidden />
+            </button>
           </div>
         </div>
+
+        {/* scale rail: where you are in the dive, and a way to jump */}
+        <nav aria-label="Scales in the story" className="z-rail hidden md:flex">
+          <ol>
+            {LEVELS.map((l, i) => (
+              <li key={l.src}>
+                <button type="button" onClick={() => scrollToY(levelY(i))} aria-current={active === i ? 'step' : undefined} className="z-rail-item">
+                  <span className="z-rail-mark" aria-hidden />
+                  <span className="font-mono tabular-nums">{formatScale(l.exp)}</span>
+                  <span className="z-rail-name">{l.short}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </div>
+    </section>
+  );
+}
+
+/** Reduced motion: no dive. The offer, then the five scales as a plain sequence. */
+function ReducedHero() {
+  return (
+    <section id="top" className="relative pt-24 sm:pt-28 pb-16" data-day="0" aria-label="SamjhaKya">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-12">
+        <h1 className="font-display text-[40px] sm:text-[64px] leading-[1.0] tracking-[-0.04em] max-w-[900px]">
+          Voice teach-back for families taking a heart patient home.
+        </h1>
+        <p className="mt-5 max-w-[600px] text-lg leading-relaxed text-ink-700">
+          Before discharge, the person who will give the medicines explains the plan back out loud, in Hindi, Kannada or English. SamjhaKya checks every
+          answer and alerts the nurse when a critical one is still wrong.
+        </p>
+        <div className="mt-7 flex flex-col sm:flex-row gap-3">
+          <Link to="/session/ramesh" className="btn-primary !min-h-[48px] !px-6">
+            Try the bedside check <ArrowRight size={16} aria-hidden />
+          </Link>
+          <Link to="/nurse" className="btn-secondary !min-h-[48px] !px-6">
+            Open the nurse desk
+          </Link>
+        </div>
+        <ol className="mt-16 grid gap-10">
+          {LEVELS.map((l) => (
+            <li key={l.src} className="grid gap-4 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+              <img src={l.src} alt={l.alt} className="w-full aspect-[16/10] object-cover rounded-2xl" />
+              <div>
+                <p className="font-mono text-sm text-ink-500">
+                  {formatScale(l.exp)} · {l.place}
+                </p>
+                <p className="mt-3 font-display text-[32px] sm:text-[44px] leading-[1.06] tracking-[-0.035em]">{l.line}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-12 font-display text-[44px] sm:text-[72px] leading-none tracking-[-0.045em]">
+          So before the family leaves, we ask: <span className="text-signal-ink">Samjha kya?</span>
+        </p>
       </div>
     </section>
   );

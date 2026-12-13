@@ -55,7 +55,7 @@ export function EmergencyCardQr({ patientId, w = words('en', 'roman') }: { patie
       <p className="fam-quiet" style={{ marginTop: 0 }}>{w.t('card_help')}</p>
       {url ? (
         <>
-          <a href={url} style={{ display: 'inline-block', border: '1px solid var(--line, #dfe6ed)', borderRadius: '1rem', overflow: 'hidden' }} aria-label={w.t('open_card')}>
+          <a href={url} style={{ display: 'inline-block', border: '1px solid var(--line, #d9d5cb)', borderRadius: '1rem', overflow: 'hidden' }} aria-label={w.t('open_card')}>
             <Qr text={url} />
           </a>
           <div><a className="fam-link" href={url}>{w.t('open_card')}</a></div>
@@ -71,7 +71,7 @@ export function EmergencyCardQr({ patientId, w = words('en', 'roman') }: { patie
               {FACTS.map(([k, label, type]) => (
                 <label key={k}>
                   {label}
-                  <input type={type} value={edit[k] ?? ''} onChange={(e) => setEdit({ ...edit, [k]: e.target.value || null })} placeholder="not recorded" style={{ display: 'block', width: '100%', minHeight: '2.9rem', border: '1px solid var(--line, #dfe6ed)', borderRadius: '.6rem', padding: '0 .7rem', background: '#fff' }} />
+                  <input type={type} value={edit[k] ?? ''} onChange={(e) => setEdit({ ...edit, [k]: e.target.value || null })} placeholder="not recorded" style={{ display: 'block', width: '100%', minHeight: '2.9rem', border: '1px solid var(--line, #d9d5cb)', borderRadius: '.6rem', padding: '0 .7rem', background: '#fff' }} />
                 </label>
               ))}
               <button className="fam-btn">Save card</button>

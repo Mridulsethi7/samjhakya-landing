@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import NurseDashboard, { PatientsPage } from './pages/NurseDashboard';
 import StartPage from './pages/StartPage';
@@ -17,12 +17,21 @@ import { MicDeniedPage, NotFoundPage, UnsupportedPage } from './pages/InfoPages'
 
 export default function App() {
   const location = useLocation();
+  // The first paint has no curtain (the landing page has its own loader); every route change after it does.
+  const first = useRef(true);
+  const curtain = !first.current;
+  useEffect(() => {
+    first.current = false;
+  }, []);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // jump, don't glide: the curtain covers the move
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 
   return (
+    <>
+    {curtain && <div key={`curtain-${location.pathname}`} className="page-curtain" aria-hidden />}
     <div key={location.pathname} className="min-h-full animate-page">
       <Routes location={location}>
         <Route path="/" element={<StartPage />} />
@@ -45,5 +54,6 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </div>
+    </>
   );
 }

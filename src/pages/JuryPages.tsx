@@ -24,7 +24,7 @@ function QrCode({ text, size = 320 }: { text: string; size?: number }) {
   return (
     <svg viewBox={`0 0 ${total} ${total}`} width={size} height={size} role="img" aria-label={`QR code for ${text}`} shapeRendering="crispEdges">
       <rect width={total} height={total} fill="#fff" />
-      <path d={cells.dark.map(([r, c]) => `M${c + m} ${r + m}h1v1h-1z`).join('')} fill="#172B36" />
+      <path d={cells.dark.map(([r, c]) => `M${c + m} ${r + m}h1v1h-1z`).join('')} fill="#121212" />
     </svg>
   );
 }
@@ -195,7 +195,7 @@ export function JuryJoinPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#071226] text-white px-6 py-10 flex flex-col">
+    <div className="min-h-[100dvh] bg-ink text-white px-6 py-10 flex flex-col">
       <p className="text-xs font-bold uppercase tracking-[0.25em] text-med-300">SamjhaKya</p>
       <h1 className="mt-3 text-4xl font-semibold leading-tight">Samjha kya?</h1>
       <p className="mt-3 text-white/75 text-lg leading-snug">

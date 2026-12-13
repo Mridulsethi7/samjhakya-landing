@@ -22,8 +22,8 @@ function Placeholder({ tone, className }: { tone: OrbTone; className: string }) 
         style={{
           background:
             tone === 'dark'
-              ? 'radial-gradient(circle at 34% 30%, rgba(142,224,211,0.5), rgba(19,137,127,0.25) 45%, transparent 72%)'
-              : 'radial-gradient(circle at 34% 30%, rgba(70,177,163,0.35), rgba(8,111,104,0.12) 50%, transparent 75%)',
+              ? 'radial-gradient(circle at 34% 30%, rgba(242,176,143,0.5), rgba(206,88,52,0.25) 45%, transparent 72%)'
+              : 'radial-gradient(circle at 34% 30%, rgba(219,122,87,0.35), rgba(206,88,52,0.12) 50%, transparent 75%)',
         }}
       />
     </div>

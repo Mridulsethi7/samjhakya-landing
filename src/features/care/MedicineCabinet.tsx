@@ -16,7 +16,7 @@ function drawSample(text: string): HTMLCanvasElement {
   c.width = 900;
   c.height = 420;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#eef1f3';
+  g.fillStyle = '#e9e6df';
   g.fillRect(0, 0, 900, 420);
   g.fillStyle = '#111';
   text.split('|').forEach((line, i) => {

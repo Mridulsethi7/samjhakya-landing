@@ -7,25 +7,26 @@ import { PinPad } from './PinPad';
 
 export function Footer({ dark = false }: { dark?: boolean }) {
   return (
-    <footer className={`py-6 px-4 text-center text-[11px] tracking-wide ${dark ? 'text-paper/40' : 'text-ink-400'}`}>
+    <footer className={`py-6 px-4 text-center font-mono text-[11px] uppercase tracking-[0.06em] ${dark ? 'text-paper/45' : 'text-ink-400'}`}>
       Sample data for demonstration, not medical advice.
     </footer>
   );
 }
 
-/** Clinical mark: a white cross on a hospital-blue tile, then the product name. */
+/** Clinical mark: the paper cross on an ink tile with one signal-orange dot, then the product name. */
 export function Wordmark({ dark = false, size = 'md' }: { dark?: boolean; size?: 'sm' | 'md' | 'lg' }) {
   const text = size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-base' : 'text-lg';
   const tile = size === 'lg' ? 'h-10 w-10' : size === 'sm' ? 'h-7 w-7' : 'h-8 w-8';
   return (
     <span className={`inline-flex items-center gap-2.5 select-none ${dark ? 'text-paper' : 'text-ink'}`} aria-label="SamjhaKya">
-      <span className={`${tile} rounded-lg bg-med-600 grid place-items-center shrink-0 shadow-sm`} aria-hidden>
-        <svg viewBox="0 0 24 24" className="h-[58%] w-[58%]" fill="white">
+      <span className={`${tile} relative rounded-full ${dark ? 'bg-paper' : 'bg-ink'} grid place-items-center shrink-0`} aria-hidden>
+        <span className={`absolute -right-0.5 -top-0.5 h-[28%] w-[28%] rounded-full bg-signal ring-2 ${dark ? 'ring-night' : 'ring-paper'}`} />
+        <svg viewBox="0 0 24 24" className="h-[50%] w-[50%]" fill={dark ? '#121212' : '#F2F0EB'}>
           <path d="M9 2.5h6v6.5h6.5v6H15v6.5H9V15H2.5V9H9z" />
         </svg>
       </span>
-      <span className={`${text} font-bold tracking-tight leading-none`} aria-hidden>
-        Samjha<span className={dark ? 'text-med-300' : 'text-med-600'}>Kya</span>
+      <span className={`${text} font-display tracking-[-0.03em] leading-none`} aria-hidden>
+        Samjha<span className={dark ? 'text-signal-300' : 'text-signal-ink'}>Kya</span>
       </span>
     </span>
   );
